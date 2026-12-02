@@ -7,7 +7,7 @@ The game has two ad routes: its own AppLovin MAX code (Baseline) and the Metica 
 
 ## Requirements
 
-- Xcode 16 or later (the project uses Swift 6 language mode).
+- Xcode 26 or later (the App Store minimum; the project uses Swift 6 language mode).
 - iOS 15.0 or later, iPhone, simulator or device.
 - Swift packages, resolved by Xcode on first open:
   - `ABAssignmentKit` from this repository (`..`).

@@ -1,7 +1,5 @@
 # AB Assignment for iOS: technical reference
 
-> Status: not implemented yet.
-
 Decides on the device whether it is in the **Metica** group (Metica on) or the **Baseline** group (Metica off).
 By default (automatic mode) the split comes from one Firebase Remote Config parameter; a game that decides the group itself reports it instead ([client-managed mode](#client-managed-mode)).
 The library sends its own events straight to Metica ingestion.
@@ -14,8 +12,6 @@ License: proprietary, source available for reference.
 See [LICENSE.md](LICENSE.md).
 
 ## Quick start
-
-> Status: not implemented yet.
 
 ```swift
 import ABAssignmentKit
@@ -44,8 +40,10 @@ This is automatic mode.
 In [client-managed mode](#client-managed-mode) the game calls `setAssignmentMode` and `reportClientAssignment` instead of `reportRemoteConfig`.
 
 `initialize` is the only setup call, and the app ships no config file.
-The session (user id, event queue, fetch timer) starts at the first library call, because Swift has no load-time hook; call `initialize` first thing at launch.
-`fetch_latency_ms` and the 10 s fetch timeout count from that first call.
+Swift has no load-time hook, so the session (user id, event queue, fetch timer) starts at the first call to `initialize`, `userId`, `current`, `tagPlacement` on the main thread, `reportRemoteConfig`, `reportAdsInit`, `setConsentStatus`, `addCustomUserId`, `reportCustomId` or `reportClientAssignment`.
+`setAssignmentMode`, `setDebugOverride`, `addEventListener`, `removeEventListener`, `currentIfDecided`, `validateConfig`, `tagPlacement` off the main thread, and an `initialize` or `addCustomUserId` call ignored for a blank or empty value do not start it.
+Call `initialize` first thing at launch.
+`fetch_latency_ms` and the 10 s fetch timeout count from the start of the session.
 The group is decided the first time the game needs it (reading `current`, `tagPlacement` or `reportAdsInit`).
 A repeating main-queue timer then checks the deadlines and the UTC day every 250 ms and when the app becomes active, and sends queued events to Metica.
 
@@ -58,8 +56,6 @@ Firebase Remote Config mapping (the game owns this; the library has no Firebase 
 | fetch and activation fine | `reportRemoteConfig(.success, value: remoteValue, error: nil)`, where `remoteValue` is `configValue(forKey: "metica_assignment").stringValue` if its `source == .remote`, otherwise `nil` (reported as `missing`) |
 
 ## Groups and route
-
-> Status: not implemented yet.
 
 - `ABAssignment.Group`: `.metica`, `.baseline` or `.unassigned`.
   `label` is `metica`, `baseline` or `unassigned`.
@@ -85,14 +81,10 @@ Firebase Remote Config mapping (the game owns this; the library has no Firebase 
 
 ## Placement tags
 
-> Status: not implemented yet.
-
 `ABAssignment.tagPlacement("MissionComplete")` returns `metica|MissionComplete` (the assigned label).
 `nil` or empty gives `<label>|none`; already tagged input is returned unchanged.
 
 ## Events
-
-> Status: not implemented yet.
 
 The library always sends its events to Metica ingestion itself (see [Delivery to Metica](#delivery-to-metica)).
 Payloads are flat; values are string, bool, 64-bit integer or double (`ABAssignment.EventValue`).
@@ -110,8 +102,6 @@ Deadlines are checked by the library's timer every 250 ms, so they fire only whi
 
 ### Ids
 
-> Status: not implemented yet.
-
 | Id | Where | Lifetime |
 |---|---|---|
 | `ABAssignment.userId` | event `userId` (and URL `userId`) of every event; `assignment_user_id` in `upliftCustomIdMapping` and client-managed `upliftAssignment` | generated on first launch, persisted, lost when the app is deleted; never replaced by any other id |
@@ -126,8 +116,6 @@ None of these ids are derived from one another.
 Game-supplied ids are sent as given whatever `consent_status` is, so games must not pass personal data such as email addresses; an opaque or hashed id is fine.
 
 ### Custom id mapping
-
-> Status: not implemented yet.
 
 `reportCustomId(_ customId: String, source: String? = nil)` queues one `upliftCustomIdMapping` event:
 
@@ -154,8 +142,6 @@ Game-supplied ids are sent as given whatever `consent_status` is, so games must 
   The two do not share state.
 
 ### Client-managed mode
-
-> Status: not implemented yet.
 
 `setAssignmentMode(.clientManaged)` makes the game the owner of the group for the session.
 Call it on every launch (not persisted), before `current`, `tagPlacement` or `reportAdsInit` are used; once the group is decided, a change of mode is logged as an error and ignored.
@@ -207,7 +193,7 @@ Example with both routes (`useMetica` comes from the game's own split; `meticaAp
 ```swift
 import ABAssignmentKit
 import AppLovinSDK
-import MeticaSDK
+@preconcurrency import MeticaSDK
 
 @MainActor
 func startAds(useMetica: Bool) async {
@@ -274,10 +260,10 @@ struct MeticaInitContinuation: MeticaInitCallback {
 ```
 
 `MeticaSdk.initialize` does not throw and has no failure callback; when init fails it calls back with a forced holdout, which is reported as `.succeeded` with `forced_holdout = true`.
+`@preconcurrency import MeticaSDK` is needed in Swift 6 language mode: Metica SDK 2.6.0 is built in Swift 5 mode and its types are not marked `Sendable`, so without it the continuation does not compile.
+In Swift 5 language mode a plain `import MeticaSDK` is enough.
 
 ### Delivery to Metica
-
-> Status: not implemented yet.
 
 The request has the format of a Metica SDK custom event, so the events are stored like the SDK's custom events, with no backend change.
 It carries only the fields the uplift analysis needs:
@@ -298,11 +284,9 @@ It carries only the fields the uplift analysis needs:
   A custom domain has no relay (see below).
 - Events logged before `initialize` wait in the queue.
   Events are sent from devices and simulators.
-  Debug builds log each request body (never the key).
+  Debug builds log each request URL and body at Info level (never the key).
 
 #### Custom domain (dedicated clusters)
-
-> Status: not implemented yet.
 
 If your Metica setup runs on a dedicated cluster under your own domain, give the library the same domain you give the Metica SDK:
 
@@ -325,8 +309,6 @@ ABAssignment.initialize(options)
 
 #### What is sent
 
-> Status: not implemented yet.
-
 Each event has exactly these fields, and nothing else:
 
 | Field | Value |
@@ -343,8 +325,6 @@ No app, library or SDK version, no device fields (model, manufacturer, OS versio
 Their columns stay null.
 
 ### Forwarding to your own analytics
-
-> Status: not implemented yet.
 
 `ABAssignment.addEventListener(_:)` is optional.
 Each listener receives the event name and a copy of the payload as `[String: ABAssignment.EventValue]` (with `consent_status`) when the event is logged, on the main actor.
@@ -366,8 +346,6 @@ Every `upliftAssignment` row on its own falls into exactly one of these classes:
 
 ## Consent status
 
-> Status: not implemented yet.
-
 `setConsentStatus(_:)` records the player's answer to the game's own GDPR prompt (not the TCF/UMP ad consent string).
 The library does not gate anything on it: events are always sent and the group is decided as usual.
 It only adds `consent_status` to every event, with the value when the event is sent, so the backend can apply consent.
@@ -380,8 +358,6 @@ It only adds `consent_status` to every event, with the value when the event is s
 
 ## Threading
 
-> Status: not implemented yet.
-
 `initialize`, `addEventListener`, `removeEventListener`, `setConsentStatus`, `addCustomUserId`, `reportCustomId`, `setAssignmentMode`, `reportClientAssignment`, `reportRemoteConfig`, `reportAdsInit`, `setDebugOverride`, `current` and `userId` are `@MainActor`.
 The compiler rejects a call from another thread, so there is no runtime thread check (the Unity library checks at runtime, logs an error and ignores the call).
 `tagPlacement`, `currentIfDecided` and `validateConfig` are `nonisolated` and safe from any thread, including ad revenue callbacks.
@@ -390,14 +366,10 @@ The compiler rejects a call from another thread, so there is no runtime thread c
 
 ## Persistence (UserDefaults)
 
-> Status: not implemented yet.
-
 `UserDefaults.standard`, with the same keys as the Unity library's PlayerPrefs:
 `metica_assignment_user_id_v1`, `metica_assignment_config_v1` (last valid remote value), `metica_assignment_v1` (first session per experiment, last 8), `metica_assignment_daily_v1`, `metica_assignment_queue_v1`, `metica_assignment_custom_ids_v1`, `metica_assignment_debug_v1`, `metica_assignment_consent_v1` (`granted` / `denied`; absent = unknown).
 
 ## Test vectors
-
-> Status: not implemented yet.
 
 | experiment_id | user_id | bucket |
 |---|---|---|
@@ -416,24 +388,23 @@ The percentage is the last `-` segment of `experiment_id`.
 
 ## Tests
 
-> Status: not implemented yet.
-
 The tests are in `Tests/ABAssignmentKitTests` and use Swift Testing.
 Run them on an iOS simulator:
 
 ```bash
-xcodebuild test -scheme ab-assignment-ios -destination 'platform=iOS Simulator,name=iPhone 16'
+scripts/test.sh
 ```
 
-They use an in-memory store and a fake clock, so they are deterministic and do not touch `UserDefaults`.
+The script runs `xcodebuild test -scheme ab-assignment-ios` on the newest iPhone simulator installed; pass a simulator id to choose another one.
+The tests need an iOS 17 or newer simulator, because the test libraries of Xcode 27 do not run on older ones; the library itself deploys to iOS 15.0.
+Most tests use an in-memory store, a fake clock and a fake transport, so they are deterministic.
+The platform tests use their own `UserDefaults` suite and a stubbed `URLSession`, so no test touches `UserDefaults.standard` or the network.
 
-Parity fixture: `ParityFixture/parity-fixture.json` is one JSON file of inputs and the outputs the Unity C# code produced for them (bucketing, groups, config validation, placement tags, encodings, custom domains, backoff, and scripted engine sessions with their events, request URLs and bodies).
-It is generated by Unity in batch mode from the Unity library's code, never by hand; the generator and its inputs are in `ParityFixture/`.
+Parity fixture: `Tests/ABAssignmentKitTests/Fixtures/parity-fixture.json` is one JSON file of inputs and the outputs the Unity C# code produced for them (bucketing, groups, config validation, placement tags, encodings, custom domains, backoff, and scripted engine sessions with their events, request URLs and bodies).
+It is generated by Unity in batch mode from the Unity library's code, never by hand; the generator, its inputs and `generate.sh` are in `ParityFixture/`.
 The Swift tests replay every case and expect Unity's output, so a player gets the same group, events and request bodies on both platforms.
 
 ## Remote Config parameter `metica_assignment`
-
-> Status: not implemented yet.
 
 One parameter, value type **JSON**, in the Remote Config parameter group "Metica".
 JSON Schema: [`metica_assignment.schema.json`](https://github.com/meticalabs/ab-assignment-unity/blob/main/Packages/com.abassignment.unity/Tools~/firebase/metica_assignment.schema.json) in the Unity repository.

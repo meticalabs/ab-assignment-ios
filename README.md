@@ -1,7 +1,5 @@
 # AB Assignment for iOS
 
-> Status: not implemented yet.
-
 Splits your players into two groups and keeps the split fixed on each device:
 
 - **Metica**: ads are shown through the Metica SDK.
@@ -134,10 +132,10 @@ Credentials, service accounts and all options: [`tools/README.md`](https://githu
 
 ## 3. Add the code
 
-> Status: not implemented yet.
-
 There are five places to change.
-A complete, copy-ready version is in the sample app in [`Sample/`](Sample/).
+The sample app in [`Sample/`](Sample/) runs all five end to end, with both ad routes (the Metica SDK and AppLovin MAX).
+It has no Firebase: a screen section stands in for the Remote Config fetch.
+How to build and use it: [`Sample/README.md`](Sample/README.md).
 
 | When | Call | Section |
 |---|---|---|
@@ -155,9 +153,9 @@ In the snippets, `meticaAppId`, `meticaApiKey`, `maxSdkKey` and the ad unit ids 
 
 ### 3.1 App start
 
-> Status: not implemented yet.
-
-The session starts at the first library call, so make `initialize` the first thing your app does at launch:
+The library's session (user id, event queue, fetch timer) starts at the first call to `initialize`, `userId`, `current`, `tagPlacement` (on the main thread), `reportRemoteConfig`, `reportAdsInit`, `setConsentStatus`, `addCustomUserId`, `reportCustomId` or `reportClientAssignment`.
+The 10-second timeout for the Firebase fetch counts from then.
+Make `initialize` the first thing your app does at launch:
 
 ```swift
 import ABAssignmentKit
@@ -231,8 +229,6 @@ A listener cannot block or change what Metica receives, and it cannot throw.
 
 ### 3.2 Firebase fetch finishes
 
-> Status: not implemented yet.
-
 Tell the library how the Remote Config fetch ended.
 If your game already fetches Remote Config, add these three calls to that code; do not fetch a second time.
 
@@ -271,15 +267,13 @@ func fetchRemoteConfig() async {
 - Start the fetch as early as possible.
   The sooner it finishes, the more first sessions get a group.
 - `withExpirationDuration: 0` fetches a fresh value on every cold start.
-  Firebase throttles an app that fetches more often than about 5 times an hour; a throttled fetch is reported as `.fetchFailed` and the device keeps its saved value.
+  Firebase throttles an app that fetches too often; a throttled fetch does not return `.success`, so it is reported as `.fetchFailed` and the device keeps its saved value.
   If your game already uses a fetch interval, keep it.
 - Report to the library before your other handlers, so an error in them cannot stop it.
 - Report on the main thread.
   The function is `@MainActor`, so the compiler does this for you.
 
 ### 3.3 Ads start
-
-> Status: not implemented yet.
 
 This is where the group is decided.
 Read `ABAssignment.current` once, then start **either** the Metica SDK **or** your own ad code, and report the start and the result with `reportAdsInit`.
@@ -290,7 +284,7 @@ If your game has its own stable id, pass that id in both places instead (see [3.
 ```swift
 import ABAssignmentKit
 import AppLovinSDK
-import MeticaSDK
+@preconcurrency import MeticaSDK
 
 // Call when the game is ready to start ads (after your consent flow), not at app start.
 @MainActor
@@ -340,6 +334,8 @@ struct MeticaInitContinuation: MeticaInitCallback {
 ```
 
 `MeticaSdk.initialize` does not throw and has no failure callback.
+`@preconcurrency import MeticaSDK` is needed in Swift 6 language mode: Metica SDK 2.6.0 is built in Swift 5 mode and its types are not marked `Sendable`, so without it the continuation does not compile.
+In Swift 5 language mode a plain `import MeticaSDK` is enough.
 When init fails it calls back with a forced holdout instead, which is reported as `.succeeded` with `forced_holdout = true`, so pass those two values.
 
 **Baseline arm (your MAX code).**
@@ -377,8 +373,6 @@ Only one such retry is sent per session.
 
 ### 3.4 Tag placements
 
-> Status: not implemented yet.
-
 `tagPlacement` puts the group in front of a placement name: `ABAssignment.tagPlacement("LevelComplete")` returns `metica|LevelComplete`, `baseline|LevelComplete` or `unassigned|LevelComplete`.
 Use the tagged string everywhere a placement name goes to an ad SDK or a revenue event, so every report can be split by group.
 Read `current` once on the main thread before your first ad call: if `tagPlacement` runs on another thread before the group is decided it cannot decide it there, logs an error and returns an `unassigned|` tag, and that tag stays on the placement for the whole session even after the group is decided.
@@ -402,7 +396,7 @@ if ABAssignment.current.runMetica {
 `interstitialAd` is your `MAInterstitialAd` and `showCallback` your `MeticaAdsShowCallback`.
 Rewarded: `MeticaSdk.Ads.get().showRewarded(adUnitId:placementId:customData:callback:)` on the Metica route, `MARewardedAd.show(forPlacement:)` on the MAX route.
 
-Banner and MREC: set the placement right after you create the ad view and before `load()` (on the Metica route, again after every re-create).
+Banner and MREC: set the placement right after you create the ad view and before you load it (`loadAd()` on `MAAdView`, `load()` on `MeticaAdView`), and again after every re-create.
 
 ```swift
 bannerView.placement = ABAssignment.tagPlacement("banner")                     // MAX route, MAAdView
@@ -415,8 +409,6 @@ Revenue events you send yourself (Firebase, Adjust, Metica analytics): use the t
 In a MAX revenue callback, `MAAd.placement` is the tagged string you passed when showing the ad.
 
 ### 3.5 Consent
-
-> Status: not implemented yet.
 
 Only if your game has its own GDPR prompt.
 Call this when the player answers, and again if they change it in settings:
@@ -434,12 +426,12 @@ If your game has no GDPR prompt, skip this step.
 
 ## 4. Check that it works
 
-> Status: not implemented yet.
-
 Run a **Debug build on a device or simulator**.
 Events are sent from both.
-Every library log line starts with `[ABAssignment]` and goes to the unified log under the subsystem `com.metica.abassignment`.
-Read it in the Xcode console, or for a simulator:
+Every library log line starts with `[ABAssignment]` and goes to the unified log under the subsystem `com.metica.abassignment`, at Info, Warning or Error level.
+Most lines in the table below are Info lines.
+The Xcode console shows all levels.
+`log stream` shows Info lines only with `--level info`, as in this command for a simulator:
 
 ```bash
 xcrun simctl spawn booted log stream --level info --predicate 'subsystem == "com.metica.abassignment"'
@@ -449,15 +441,15 @@ xcrun simctl spawn booted log stream --level info --predicate 'subsystem == "com
 |---|---|
 | `initialize` was called | `Events go to Metica ingestion at https://api-global-gateway.prod-eu.metica.com for app <your app id>.` (your own domain if you set `customDomain`) |
 | Firebase value arrived in time | `Remote config "<experiment_id>" received before the group was needed; it applies to this session.` |
-| Group decided, fresh install online | `Group metica, route metica, ...` or `Group baseline, route own, ...` with your experiment id and `source "remote_this_session"` |
+| Group decided, fresh install online | `Group metica, route metica, experiment "<experiment_id>", source "remote_this_session", bucket <n>, user <ABAssignment.userId>` (or `Group baseline, route own, ...`) |
 | Second launch | The same group; `source "cached_remote"`, or `"remote_this_session"` if Firebase answered before ads started |
-| Firebase not answered yet when ads start | `Group unassigned, route own, ..., source "unassigned_waiting"`. The game uses its own ad code this session; the next session gets a group. |
+| Firebase not answered yet when ads start | `Group unassigned, route own, experiment "", source "unassigned_waiting", bucket -1, user <ABAssignment.userId>`. The game uses its own ad code this session; the next session gets a group. |
 | Events reach Metica | `Sent <n> event(s) to Metica (HTTP 202, route ga).` on both routes (`ga` is the main host, `relay` the fallback; `primary` with a custom domain) |
-| Wrong app id or API key | `Metica ingestion rejected <n> event(s) with HTTP 401 ...` (or 403). Fix the values passed to `initialize`. |
-| `initialize` missing | `ABAssignment.Initialize has not been called yet; events are queued until it is.` |
+| Wrong app id or API key | Error: `Metica ingestion rejected <n> event(s) with HTTP 401; they were dropped. Check the app id and API key.` (or 403). Fix the values passed to `initialize`. |
+| `initialize` missing | Warning, when the group is decided: `ABAssignment.Initialize has not been called yet; events are queued until it is.` |
 | Ads shown | The placement in your ad logs starts with `metica|` or `baseline|` |
 | Ad revenue has a user id | In AppLovin's user-level revenue report, rows of both groups have a User ID |
-| Client-managed group reported ([client-managed assignment](#client-managed-assignment)) | `Client-managed group metica, experiment "", provider user <your id or "not known yet">, user <ABAssignment.userId>` |
+| Client-managed group reported ([client-managed assignment](#client-managed-assignment)) | `Client-managed group metica, experiment "", provider user <your id, or: not known yet>, user <ABAssignment.userId>` |
 
 The log texts are the same as in the Unity library, including the Unity API names in them.
 
@@ -473,17 +465,17 @@ It has no effect while the device is unassigned (no Firebase value saved yet).
 
 ### Run the library tests (optional)
 
-> Status: not implemented yet.
-
 The library ships Swift Testing tests.
 To run them, clone this repository and run them on an iOS simulator:
 
 ```bash
-xcodebuild test -scheme ab-assignment-ios -destination 'platform=iOS Simulator,name=iPhone 16'
+scripts/test.sh
 ```
 
-Use the name of any iPhone simulator installed on your Mac.
-The tests use an in-memory store and a fake clock; they do not touch `UserDefaults` or the network.
+The script runs `xcodebuild test -scheme ab-assignment-ios` on the newest iPhone simulator installed on your Mac; pass a simulator id to choose another one.
+The tests need an iOS 17 or newer simulator, because the test libraries of Xcode 27 do not run on older ones; the library itself deploys to iOS 15.0.
+Most tests use an in-memory store, a fake clock and a fake transport.
+The platform tests use their own `UserDefaults` suite and a stubbed `URLSession`, so no test touches `UserDefaults.standard` or the network.
 
 ---
 
@@ -506,8 +498,6 @@ The tests use an in-memory store and a fake clock; they do not touch `UserDefaul
 ---
 
 ## 6. FAQ and troubleshooting
-
-> Status: not implemented yet.
 
 **Do I need the Metica SDK for the events?**
 No.
@@ -556,14 +546,10 @@ The full technical reference (events and fields, delivery and retries, persisten
 
 ## Optional integrations
 
-> Status: not implemented yet.
-
 Neither of these is needed for the setup above when it gives `ABAssignment.userId` to the Metica SDK and MAX.
 When it gives them your own stable id, [Link your own player id](#link-your-own-player-id) is required (see [3.1](#31-app-start)).
 
 ### Link your own player id
-
-> Status: not implemented yet.
 
 If your game has its own player id (a login or backend id), report it when it is known:
 
@@ -584,8 +570,6 @@ If your id is stable, give it to the Metica SDK and MAX as well (see [3.1](#31-a
 For the id you give the SDKs, use `reportCustomId`, not `addCustomUserId`.
 
 ### Client-managed assignment
-
-> Status: not implemented yet.
 
 Use this instead of the Firebase parameter if your game already decides itself which players get Metica.
 Skip [section 2](#2-set-up-the-firebase-parameter) and [3.2](#32-firebase-fetch-finishes).
@@ -633,8 +617,6 @@ The full client-managed Metica and MAX startup example and the exact behaviour (
 
 ## What is sent
 
-> Status: not implemented yet.
-
 The library sends four events, `upliftAssignment`, `upliftConfigFetch`, `upliftAdsInit` and `upliftCustomIdMapping` (only when your game calls `reportCustomId`), and only to Metica ingestion (`https://api-global-gateway.prod-eu.metica.com`, fallback `https://relay.prod-eu.metica.com`, or your custom domain if you set one), with your Metica API key in the `X-API-KEY` header.
 Each event has exactly these fields:
 
@@ -656,24 +638,35 @@ As with any HTTP request, Metica's servers see the device's IP address.
 
 ## Unity API mapping
 
-> Status: not implemented yet.
-
 Every public member of the Unity library and its Swift counterpart.
 All Swift types are nested in `ABAssignment`.
 A Swift member marked `@MainActor` is checked by the compiler: a call from another thread does not build.
 Unity checks the thread at runtime instead, and logs an error and ignores the call.
 Swift enums cannot hold a value outside their cases, so the Unity branches that log `Unknown <enum> <value>; call ignored.` do not exist in Swift.
 
+Other deliberate differences:
+
+- **Session start.**
+  Unity starts the session before the first scene loads.
+  Swift has no load-time hook, so the session starts at the first of the calls listed in [3.1](#31-app-start).
+- **Timer.**
+  Unity checks deadlines and the UTC day every frame.
+  Swift uses a main-queue timer every 250 ms, plus the `UIApplication` notifications when the app resigns or becomes active.
+- **Debug builds.**
+  Swift's debug-only behaviour (`setDebugOverride`, request body logging) is active in `DEBUG` builds; Unity's in the Editor and development builds.
+- **Platform.**
+  Swift always sends with `platform` `ios`, from devices and simulators.
+
 | Unity | Swift | Difference |
 |---|---|---|
 | `ABAssignment.Initialize(ABAssignmentOptions)` | `ABAssignment.initialize(_:)` | Never throws: an invalid custom domain already fails in `ABAssignment.Options(appId:apiKey:customDomain:)`, which throws `ABAssignment.CustomDomainError` where Unity's `Initialize` throws `ArgumentException`. `@MainActor`. |
 | `ABAssignment.UserId` | `ABAssignment.userId` | `@MainActor`. Unity returns `null` when first read off the main thread. |
 | `ABAssignment.Current` | `ABAssignment.current` | `@MainActor`, never nil. Unity also returns a decided result on other threads; in Swift use `currentIfDecided` there. |
-| `ABAssignment.TryGetCurrent(out AssignmentResult)` | `ABAssignment.currentIfDecided` | Returns an optional instead of `bool` plus `out`. |
+| `ABAssignment.TryGetCurrent(out AssignmentResult)` | `ABAssignment.currentIfDecided` | Returns an optional instead of `bool` plus `out`. Any thread. |
 | `ABAssignment.EventLogged +=` | `ABAssignment.addEventListener(_:)` | Returns an `ABAssignment.EventListenerToken`. The payload is `[String: ABAssignment.EventValue]`, not `IReadOnlyDictionary<string, object>`. A listener cannot throw. `@MainActor`. |
 | `ABAssignment.EventLogged -=` | `ABAssignment.removeEventListener(_:)` | Takes the token. `@MainActor`. |
 | `ABAssignment.SetConsentStatus(ConsentStatus)` | `ABAssignment.setConsentStatus(_:)` | `@MainActor`. |
-| `ABAssignment.TagPlacement(string)` | `ABAssignment.tagPlacement(_:)` | |
+| `ABAssignment.TagPlacement(string)` | `ABAssignment.tagPlacement(_:)` | Takes `String?`. Any thread; off the main thread before the group is decided it logs an error and returns `unassigned\|<placement>`, as Unity does. |
 | `ABAssignment.AddCustomUserId(string, string)` | `ABAssignment.addCustomUserId(source:id:)` | `@MainActor`. |
 | `ABAssignment.ReportCustomId(string, string = null)` | `ABAssignment.reportCustomId(_:source:)` | `@MainActor`. |
 | `ABAssignment.SetAssignmentMode(AssignmentMode)` | `ABAssignment.setAssignmentMode(_:)` | `@MainActor`. |
@@ -681,7 +674,7 @@ Swift enums cannot hold a value outside their cases, so the Unity branches that 
 | `ABAssignment.ReportRemoteConfig(RemoteConfigStatus, string, string)` | `ABAssignment.reportRemoteConfig(_:value:error:)` | `@MainActor`. |
 | `ABAssignment.ReportAdsInit(AdsInitStage, string = null, string = null, bool? = null)` | `ABAssignment.reportAdsInit(_:error:meticaInternalGroup:forcedHoldout:)` | `@MainActor`. |
 | `ABAssignment.SetDebugOverride(Group?)` | `ABAssignment.setDebugOverride(_:)` | Active in `DEBUG` builds; Unity: the Editor and development builds. `@MainActor`. |
-| `ABAssignment.IsValidConfig(string, out string)` | `ABAssignment.validateConfig(_:) throws` | Throws `ABAssignment.ConfigError` (the reason is its `description`) instead of returning `false` with the reason in `out`. |
+| `ABAssignment.IsValidConfig(string, out string)` | `ABAssignment.validateConfig(_:) throws` | Throws `ABAssignment.ConfigError` (the reason is its `description`) instead of returning `false` with the reason in `out`. Any thread. |
 | `ABAssignment.SetEventSink(IAssignmentEventSink)` | not ported | Obsolete Unity 0.1.0 shim. |
 | `IAssignmentEventSink` (`IsReady`, `Send`) | not ported | Obsolete Unity 0.1.0 shim. |
 | `Group` | `ABAssignment.Group` | |
@@ -730,12 +723,24 @@ Swift enums cannot hold a value outside their cases, so the Unity branches that 
 ## Repository layout
 
 ```
-Sources/ABAssignmentKit/      library
-Tests/ABAssignmentKitTests/   tests
-ParityFixture/                shared Unity-generated test vectors and their generator
-Sample/                       sample app
-scripts/                      lint and release
-.github/workflows/            CI
+.github/workflows/                    CI: lint, tests, sample app build
+ParityFixture/Generator/              Unity batch-mode generator of the parity fixture
+ParityFixture/inputs/                 generator inputs
+ParityFixture/generate.sh             regenerates the fixture
+ParityFixture/README.md               how the fixture is made
+Sample/ABAssignmentSample/            sample app sources
+Sample/ABAssignmentSample.xcodeproj/  sample app Xcode project
+Sample/README.md                      sample app guide
+Sample/SampleSettings.example.json    sample app settings template
+Sources/ABAssignmentKit/              library
+Tests/ABAssignmentKitTests/           tests and the parity fixture they replay (Fixtures/)
+scripts/                              lint.sh, test.sh, release.sh
+Package.swift                         Swift package manifest
+README.md                             this guide
+REFERENCE.md                          technical reference
+LICENSE.md                            license
+.swift-format                         formatter settings
+.gitignore
 ```
 
 ## License
