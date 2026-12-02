@@ -77,8 +77,8 @@ final class IngestSender {
             AssignmentLog.info("POST " + url.absoluteString + " " + body)
         #endif
         inFlight = true
-        transport.post(url: url, apiKey: destination.apiKey, body: Data(body.utf8)) { response in
-            self.onResponse(host: host, eventIds: ids, response: response)
+        transport.post(url: url, apiKey: destination.apiKey, body: Data(body.utf8)) { [weak self] response in
+            self?.onResponse(host: host, eventIds: ids, response: response)
         }
     }
 
@@ -123,7 +123,7 @@ final class IngestSender {
             reason = "HTTP " + String(answered)
             onAnswered(host: host, status: answered)
         case .timedOut:
-            reason = "timeout"
+            reason = "Request timeout"
             // A timeout counts as a stall and moves to the next host at once.
             switchHost(from: host, reason: "stalled")
         case .error(let text):
