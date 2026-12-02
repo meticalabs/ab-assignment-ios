@@ -370,13 +370,18 @@ enum JSON {
         return try parser.parseDocument()
     }
 
-    static func write(_ value: JSONValue) -> String {
+    enum StringEscaping {
+        case package
+        case newtonsoft
+    }
+
+    static func write(_ value: JSONValue, escaping: StringEscaping = .package) -> String {
         var output = ""
-        write(value, to: &output)
+        write(value, escaping: escaping, to: &output)
         return output
     }
 
-    private static func write(_ value: JSONValue, to output: inout String) {
+    private static func write(_ value: JSONValue, escaping: StringEscaping, to output: inout String) {
         switch value {
         case .null:
             output += "null"
@@ -385,16 +390,16 @@ enum JSON {
         case .number(let number):
             output += number.raw
         case .string(let text):
-            writeString(text, to: &output)
+            writeString(text, escaping: escaping, to: &output)
         case .object(let object):
             output += "{"
             for (index, entry) in object.entries.enumerated() {
                 if index > 0 {
                     output += ","
                 }
-                writeString(entry.key, to: &output)
+                writeString(entry.key, escaping: escaping, to: &output)
                 output += ":"
-                write(entry.value, to: &output)
+                write(entry.value, escaping: escaping, to: &output)
             }
             output += "}"
         case .array(let items):
@@ -403,36 +408,46 @@ enum JSON {
                 if index > 0 {
                     output += ","
                 }
-                write(item, to: &output)
+                write(item, escaping: escaping, to: &output)
             }
             output += "]"
         }
     }
 
-    private static func writeString(_ text: String, to output: inout String) {
+    private static func writeString(_ text: String, escaping: StringEscaping, to output: inout String) {
         output += "\""
         for scalar in text.unicodeScalars {
-            switch scalar {
-            case "\"":
+            switch (scalar, escaping) {
+            case ("\"", _):
                 output += "\\\""
-            case "\\":
+            case ("\\", _):
                 output += "\\\\"
-            case "\n":
+            case ("\n", _):
                 output += "\\n"
-            case "\r":
+            case ("\r", _):
                 output += "\\r"
-            case "\t":
+            case ("\t", _):
                 output += "\\t"
+            case ("\u{8}", .newtonsoft):
+                output += "\\b"
+            case ("\u{C}", .newtonsoft):
+                output += "\\f"
+            case ("\u{85}", .newtonsoft), ("\u{2028}", .newtonsoft), ("\u{2029}", .newtonsoft):
+                writeUnicodeEscape(scalar, to: &output)
             default:
                 if scalar.value < 0x20 {
-                    let hex = String(scalar.value, radix: 16)
-                    output += "\\u" + String(repeating: "0", count: 4 - hex.count) + hex
+                    writeUnicodeEscape(scalar, to: &output)
                 } else {
                     output.unicodeScalars.append(scalar)
                 }
             }
         }
         output += "\""
+    }
+
+    private static func writeUnicodeEscape(_ scalar: Unicode.Scalar, to output: inout String) {
+        let hex = String(scalar.value, radix: 16)
+        output += "\\u" + String(repeating: "0", count: 4 - hex.count) + hex
     }
 }
 
