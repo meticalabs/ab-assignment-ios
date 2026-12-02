@@ -486,7 +486,8 @@ final class AssignmentEngine {
         #if DEBUG
             if let group {
                 store.set(group.label, forKey: Self.debugKey)
-                AssignmentLog.info("Debug override set to " + group.label + "; it applies the next time the group is decided.")
+                AssignmentLog.info(
+                    "Debug override set to " + group.label + "; it applies the next time the group is decided.")
             } else {
                 store.delete(forKey: Self.debugKey)
                 AssignmentLog.info("Debug override cleared; this applies the next time the group is decided.")
