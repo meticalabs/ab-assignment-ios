@@ -1,0 +1,20 @@
+# macOS
+.DS_Store
+
+# Swift Package Manager
+.build/
+.swiftpm/*
+!.swiftpm/xcode/
+.swiftpm/xcode/*
+!.swiftpm/xcode/xcshareddata/
+
+# Xcode
+DerivedData/
+xcuserdata/
+*.xcresult
+
+# Sample app local settings
+Sample/SampleSettings.json
+
+# Throwaway Unity project of the parity fixture generator
+ParityFixture/.unity-project/
