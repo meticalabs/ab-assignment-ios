@@ -53,3 +53,22 @@ jobs:
         with:
           name: test-results
           path: .build/TestResults.xcresult
+
+  sample:
+    name: Sample app
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          echo "Selecting $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Build
+        run: |
+          xcodebuild build -project Sample/ABAssignmentSample.xcodeproj -scheme ABAssignmentSample \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/dd-sample
