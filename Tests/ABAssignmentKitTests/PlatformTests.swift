@@ -105,7 +105,7 @@ final class StubURLProtocol: URLProtocol {
 }
 
 /// `URLSessionIngestTransport` against a `URLProtocol` stub.
-@Suite(.serialized, .timeLimit(.minutes(1)))
+@Suite(.serialized)
 struct URLSessionIngestTransportTests {
     private static let url = URL(
         string: "https://api-global-gateway.prod-eu.metica.com/ingest/v1/events?appId=a&userId=u&platform=ios")
@@ -167,7 +167,7 @@ struct URLSessionIngestTransportTests {
 
 /// `AssignmentDriver`: lifecycle notifications and the 250 ms timer.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite
 struct AssignmentDriverTests {
     @MainActor
     final class Counts {
@@ -194,20 +194,20 @@ struct AssignmentDriverTests {
     @Test func timerTicksOnTheMainThread() async throws {
         let counts = Counts()
         let driver = makeDriver(counts)
-        let start = ContinuousClock.now
-        while counts.ticks < 3, ContinuousClock.now - start < .seconds(5) {
-            try await Task.sleep(for: .milliseconds(50))
+        let start = DispatchTime.now().uptimeNanoseconds
+        while counts.ticks < 3, DispatchTime.now().uptimeNanoseconds - start < 5_000_000_000 {
+            try await Task.sleep(nanoseconds: 50_000_000)
         }
-        let elapsed = ContinuousClock.now - start
+        let elapsedNanoseconds = DispatchTime.now().uptimeNanoseconds - start
         #expect(counts.ticks >= 3)
-        #expect(elapsed >= .milliseconds(700), "3 ticks of 250 ms minus 50 ms leeway")
+        #expect(elapsedNanoseconds >= 700_000_000, "3 ticks of 250 ms minus 50 ms leeway")
         withExtendedLifetime(driver) {}
     }
 
     @Test func aReleasedDriverStopsTicking() async throws {
         let counts = Counts()
         _ = makeDriver(counts)
-        try await Task.sleep(for: .milliseconds(600))
+        try await Task.sleep(nanoseconds: 600_000_000)
         #expect(counts.ticks == 0)
     }
 }
