@@ -22468,6 +22468,78 @@
       }
     },
     {
+      "name": "queue_stored_by_unity_010_is_completed",
+      "description": "Stored events with only a name and payload (Unity 0.1.0), or without one of id, time and user, get a new id, the current time and this user when the queue is loaded, long strings are cut, and the completed queue is stored again; a complete entry is kept as stored.",
+      "requires_debug_build": false,
+      "platform": "android",
+      "app_version": "1.0.36",
+      "start_utc": "2026-10-16T10:00:00Z",
+      "initial_store": {
+        "metica_assignment_user_id_v1": "user-0",
+        "metica_assignment_queue_v1": "[{\"name\":\"upliftConfigFetch\",\"payload\":{\"rc_received\":false,\"fetch_status\":\"timeout\",\"fetch_latency_ms\":10000,\"session_id\":\"old\",\"activity_date_utc\":\"2026-10-15\"}},{\"name\":\"upliftConfigFetch\",\"payload\":{\"fetch_status\":\"fetch_failed\",\"error\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"}},{\"name\":\"upliftAdsInit\",\"payload\":{\"outcome\":\"success\"},\"id\":\"00000000-0000-4000-8000-0000000000cc\",\"user\":\"other-user\"},{\"name\":\"upliftAdsInit\",\"payload\":{\"outcome\":\"failed\"},\"id\":\"00000000-0000-4000-8000-0000000000dd\",\"time\":1792144000000,\"user\":\"user-0\"}]"
+      },
+      "initial_fail_key": null,
+      "auto_respond": 202,
+      "steps": [
+        {
+          "step": {
+            "op": "user_id"
+          },
+          "result": "user-0",
+          "events": [],
+          "requests": [],
+          "logs": []
+        },
+        {
+          "step": {
+            "op": "snapshot_store"
+          },
+          "result": {
+            "metica_assignment_queue_v1": "[{\"name\":\"upliftConfigFetch\",\"payload\":{\"rc_received\":false,\"fetch_status\":\"timeout\",\"fetch_latency_ms\":10000,\"session_id\":\"old\",\"activity_date_utc\":\"2026-10-15\"},\"id\":\"<event-1>\",\"time\":1792144800000,\"user\":\"user-0\",\"app_version\":null},{\"name\":\"upliftConfigFetch\",\"payload\":{\"fetch_status\":\"fetch_failed\",\"error\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee...[truncated]\"},\"id\":\"<event-2>\",\"time\":1792144800000,\"user\":\"user-0\",\"app_version\":null},{\"name\":\"upliftAdsInit\",\"payload\":{\"outcome\":\"success\"},\"id\":\"<event-3>\",\"time\":1792144800000,\"user\":\"user-0\",\"app_version\":null},{\"name\":\"upliftAdsInit\",\"payload\":{\"outcome\":\"failed\"},\"id\":\"00000000-0000-4000-8000-0000000000dd\",\"time\":1792144000000,\"user\":\"user-0\",\"app_version\":null}]",
+            "metica_assignment_user_id_v1": "user-0"
+          },
+          "events": [],
+          "requests": [],
+          "logs": []
+        },
+        {
+          "step": {
+            "op": "initialize",
+            "app_id": "testApp",
+            "api_key": "test-api-key"
+          },
+          "result": {
+            "threw": null
+          },
+          "events": [],
+          "requests": [
+            {
+              "url": "https://api-global-gateway.prod-eu.metica.com/ingest/v1/events?appId=testApp&userId=user-0&platform=android",
+              "api_key": "test-api-key",
+              "body": "{\"events\":[{\"eventType\":\"upliftConfigFetch\",\"eventId\":\"<event-1>\",\"appId\":\"testApp\",\"eventTime\":1792144800000,\"userId\":\"user-0\",\"platform\":\"android\",\"customPayload\":{\"rc_received\":false,\"fetch_status\":\"timeout\",\"fetch_latency_ms\":10000,\"session_id\":\"old\",\"activity_date_utc\":\"2026-10-15\",\"consent_status\":\"unknown\"}},{\"eventType\":\"upliftConfigFetch\",\"eventId\":\"<event-2>\",\"appId\":\"testApp\",\"eventTime\":1792144800000,\"userId\":\"user-0\",\"platform\":\"android\",\"customPayload\":{\"fetch_status\":\"fetch_failed\",\"error\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee...[truncated]\",\"consent_status\":\"unknown\"}},{\"eventType\":\"upliftAdsInit\",\"eventId\":\"<event-3>\",\"appId\":\"testApp\",\"eventTime\":1792144800000,\"userId\":\"user-0\",\"platform\":\"android\",\"customPayload\":{\"outcome\":\"success\",\"consent_status\":\"unknown\"}},{\"eventType\":\"upliftAdsInit\",\"eventId\":\"00000000-0000-4000-8000-0000000000dd\",\"appId\":\"testApp\",\"eventTime\":1792144000000,\"userId\":\"user-0\",\"platform\":\"android\",\"customPayload\":{\"outcome\":\"failed\",\"consent_status\":\"unknown\"}}]}"
+            }
+          ],
+          "logs": []
+        },
+        {
+          "step": {
+            "op": "snapshot_store"
+          },
+          "result": {
+            "metica_assignment_queue_v1": "[]",
+            "metica_assignment_user_id_v1": "user-0"
+          },
+          "events": [],
+          "requests": [],
+          "logs": []
+        }
+      ],
+      "final_store": {
+        "metica_assignment_queue_v1": "[]",
+        "metica_assignment_user_id_v1": "user-0"
+      }
+    },
+    {
       "name": "unreadable_stored_events_are_dropped",
       "description": "Unreadable entries of a stored queue are dropped one by one; a complete entry from an earlier session is sent as stored.",
       "requires_debug_build": false,

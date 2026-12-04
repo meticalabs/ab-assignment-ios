@@ -118,7 +118,7 @@ final class AssignmentEngine {
         appVersion = Self.normalizedAppVersion(readAppVersion())
         // Separate, so a failure above does not leave earlier sessions' events unloaded (and then overwritten).
         do {
-            try queue.load()
+            try queue.load(newIdentity: newEventIdentity)
         } catch {
             AssignmentLog.error("Loading the stored event queue failed: " + Self.errorText(error))
         }
@@ -745,12 +745,19 @@ final class AssignmentEngine {
         }
         var capped = payload
         EventValidation.capStrings(&capped)
+        let identity = newEventIdentity()
         queue.enqueue(
             QueuedEvent(
-                name: eventName, eventId: TextRules.guidD(UUID()), eventTimeMs: UTCTime.unixMilliseconds(clock.utcNow),
-                userId: sessionUserId, appVersion: appVersion, payload: EventQueue.storedPayload(capped)))
+                name: eventName, eventId: identity.eventId, eventTimeMs: identity.eventTimeMs,
+                userId: identity.userId, appVersion: appVersion, payload: EventQueue.storedPayload(capped)))
         notifyListeners(eventName, capped)
         sender.trySend()
+    }
+
+    private func newEventIdentity() -> EventIdentity {
+        EventIdentity(
+            eventId: TextRules.guidD(UUID()), eventTimeMs: UTCTime.unixMilliseconds(clock.utcNow),
+            userId: sessionUserId)
     }
 
     private func notifyListeners(_ eventName: String, _ payload: EventPayload) {

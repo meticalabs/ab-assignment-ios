@@ -436,6 +436,23 @@ extension SharedEngineSuite {
             #expect(h.storedQueue().isEmpty)
         }
 
+        @Test func queueStoredByTheOldVersionIsSent() throws {
+            let h = Harness()
+            h.store.values[EventQueue.storeKey] =
+                "[{\"name\":\"upliftConfigFetch\",\"payload\":{\"rc_received\":false,\"fetch_status\":\"timeout\","
+                + "\"fetch_latency_ms\":10000,\"session_id\":\"old\",\"activity_date_utc\":\"2026-10-15\"}}]"
+            h.setUserId("user-0")
+            h.newProcess()
+            let event = try #require(h.transport.requests.last?.events.first)
+            #expect(event["eventType"]?.string == "upliftConfigFetch")
+            #expect(Self.isLowercaseUUIDv4(event["eventId"]?.string))
+            #expect(event["userId"]?.string == "user-0")
+            #expect(event["customPayload"]?["fetch_latency_ms"]?.int64 == 10000)
+            #expect(event["platform"]?.string == "android")
+            #expect(event["appVersion"] == nil, "the version that logged it is unknown")
+            #expect(h.storedQueue().isEmpty)
+        }
+
         @Test func deviceFieldsStoredBy100AreNotSent() throws {
             let h = Harness()
             h.store.values[EventQueue.storeKey] =

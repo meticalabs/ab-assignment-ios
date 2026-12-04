@@ -79,7 +79,7 @@ extension SharedEngineSuite {
                 "Scenario replay: \(passed)/\(replayed) scenarios passed, \(stepsCompared) steps compared, "
                     + "\(excludedByOp.values.reduce(0, +)) off_main_thread steps excluded (\(excluded.joined(separator: ", ")))"
             )
-            #expect(replayed == 98)
+            #expect(replayed == 99)
         }
 
         @Test func exclusionTableNamesOnlyOffMainThreadOpsOfTheFixture() throws {
@@ -208,7 +208,7 @@ extension SharedEngineSuite {
                 #expect(TextRules.ordinalEquals(stored, try #require(entry["stored_queue"]?.string)), "entry \(index)")
 
                 let reloaded = EventQueue(store: store)
-                try reloaded.load()
+                try reloaded.load(newIdentity: { preconditionFailure("the stored event has its identity") })
                 let afterQueue = IngestSender.buildBody(
                     reloaded.peekBatch(max: 10), appId: appId, platform: platform, consentStatus: consent)
                 #expect(

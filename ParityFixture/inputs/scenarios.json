@@ -623,6 +623,17 @@
       ]
     },
     {
+      "name": "queue_stored_by_unity_010_is_completed",
+      "description": "Stored events with only a name and payload (Unity 0.1.0), or without one of id, time and user, get a new id, the current time and this user when the queue is loaded, long strings are cut, and the completed queue is stored again; a complete entry is kept as stored.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_queue_v1": "[{\"name\":\"upliftConfigFetch\",\"payload\":{\"rc_received\":false,\"fetch_status\":\"timeout\",\"fetch_latency_ms\":10000,\"session_id\":\"old\",\"activity_date_utc\":\"2026-10-15\"}},{\"name\":\"upliftConfigFetch\",\"payload\":{\"fetch_status\":\"fetch_failed\",\"error\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"}},{\"name\":\"upliftAdsInit\",\"payload\":{\"outcome\":\"success\"},\"id\":\"00000000-0000-4000-8000-0000000000cc\",\"user\":\"other-user\"},{\"name\":\"upliftAdsInit\",\"payload\":{\"outcome\":\"failed\"},\"id\":\"00000000-0000-4000-8000-0000000000dd\",\"time\":1792144000000,\"user\":\"user-0\"}]"},
+      "steps": [
+        {"op": "user_id"},
+        {"op": "snapshot_store"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
       "name": "unreadable_stored_events_are_dropped",
       "description": "Unreadable entries of a stored queue are dropped one by one; a complete entry from an earlier session is sent as stored.",
       "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_queue_v1": "[\"x\",{\"name\":\"upliftAdsInit\"},{\"payload\":{}},{\"name\":5,\"payload\":{}},{\"name\":\"upliftAdsInit\",\"payload\":{\"outcome\":\"success\",\"elapsed_ms\":12,\"ratio\":0.5,\"flag\":true,\"none\":null},\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"time\":1792144000000,\"user\":\"user-0\"},{\"name\":\"upliftAssignment\",\"payload\":{\"group\":\"metica\"},\"id\":\"00000000-0000-4000-8000-0000000000bb\",\"time\":1792144000001,\"user\":\"other-user\"}]"},
