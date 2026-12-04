@@ -5,6 +5,8 @@ struct QueuedEvent: Equatable {
     let eventId: String
     let eventTimeMs: Int64
     let userId: String
+    /// The app version when the event was logged; nil when unknown, and then not sent.
+    let appVersion: String?
     let payload: JSONObject
 }
 
@@ -18,6 +20,8 @@ final class EventQueue {
     private static let idField = "id"
     private static let timeField = "time"
     private static let userField = "user"
+    // Absent in queues stored by Unity 2.2.1 and earlier; such events are sent without an app version.
+    private static let appVersionField = "app_version"
 
     private let store: KeyValueStore
     private var events: [QueuedEvent] = []
@@ -102,7 +106,13 @@ final class EventQueue {
         else {
             return nil
         }
-        return QueuedEvent(name: name, eventId: eventId, eventTimeMs: eventTimeMs, userId: userId, payload: payload)
+        var appVersion: String?
+        if case .string(let stored) = entry[appVersionField] {
+            appVersion = stored
+        }
+        return QueuedEvent(
+            name: name, eventId: eventId, eventTimeMs: eventTimeMs, userId: userId, appVersion: appVersion,
+            payload: payload)
     }
 
     private static func normalizedNumbers(_ fields: JSONObject) throws -> JSONObject {
@@ -125,6 +135,7 @@ final class EventQueue {
                 Self.idField: .string(event.eventId),
                 Self.timeField: .number(JSONNumber(event.eventTimeMs)),
                 Self.userField: .string(event.userId),
+                Self.appVersionField: event.appVersion.map { .string($0) } ?? .null,
             ])
         }
         store.set(JSON.write(.array(items)), forKey: Self.storeKey)

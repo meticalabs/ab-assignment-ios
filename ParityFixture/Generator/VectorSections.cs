@@ -9,6 +9,7 @@ using UnityEngine;
 internal static class VectorSections {
     private static readonly DateTime VectorClockStart = new DateTime(2026, 10, 16, 10, 0, 0, DateTimeKind.Utc);
     private const string VectorUserId = "user-0";
+    private const string VectorAppVersion = "1.0.36";
 
     public static void AddAll(JObject fixture, JObject input) {
         fixture["bucketing"] = BucketingSection((JObject)input["bucketing"]);
@@ -269,15 +270,20 @@ internal static class VectorSections {
         string platform = (string)input["platform"];
         string consentStatus = (string)input["consent_status"];
         var output = new JArray();
-        foreach (JToken payloadToken in (JArray)input["payloads"]) {
+        foreach (JObject payloadToken in (JArray)input["payloads"]) {
             string name = (string)payloadToken["name"];
+            JToken appVersionToken = input["app_version"];
+            if (payloadToken.ContainsKey("app_version")) {
+                appVersionToken = payloadToken["app_version"];
+            }
+            string appVersion = Text.Expand(appVersionToken);
             var fields = new JArray();
             var direct = new QueuedEvent {
-                Name = name, EventId = eventId, EventTimeMs = eventTimeMs, UserId = userId,
+                Name = name, EventId = eventId, EventTimeMs = eventTimeMs, UserId = userId, AppVersion = appVersion,
                 Payload = new Dictionary<string, object>()
             };
             var queued = new QueuedEvent {
-                Name = name, EventId = eventId, EventTimeMs = eventTimeMs, UserId = userId,
+                Name = name, EventId = eventId, EventTimeMs = eventTimeMs, UserId = userId, AppVersion = appVersion,
                 Payload = new Dictionary<string, object>()
             };
             foreach (JToken field in (JArray)payloadToken["fields"]) {
@@ -303,6 +309,7 @@ internal static class VectorSections {
                 ["user_id"] = userId,
                 ["app_id"] = appId,
                 ["platform"] = platform,
+                ["app_version"] = Text.ExpandedValue(appVersionToken),
                 ["consent_status"] = consentStatus,
                 ["fields"] = fields,
                 ["body"] = body,
@@ -348,7 +355,8 @@ internal static class VectorSections {
         };
         var store = new FixtureStore();
         store.Values[AssignmentEngine.UserIdKey] = VectorUserId;
-        EngineAccess.StartProcess(store, new FixtureClock(VectorClockStart), new FixtureTransport { AutoStatus = 202 }, "android");
+        EngineAccess.StartProcess(store, new FixtureClock(VectorClockStart), new FixtureTransport { AutoStatus = 202 }, "android",
+            VectorAppVersion);
         return errors;
     }
 }

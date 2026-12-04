@@ -35,17 +35,33 @@ extension SharedEngineSuite {
             ]
             let event = QueuedEvent(
                 name: "upliftAssignment", eventId: "134e4d62-421c-437a-975d-b3b5545ddfbe",
-                eventTimeMs: 1_792_592_101_176, userId: "6c0f2b0e9d6a4f7f8a0c1d2e3f405162", payload: payload)
+                eventTimeMs: 1_792_592_101_176, userId: "6c0f2b0e9d6a4f7f8a0c1d2e3f405162", appVersion: "1.0.36",
+                payload: payload)
             let body = IngestSender.buildBody(
                 [event], appId: "test-app-id", platform: "android", consentStatus: "granted")
             let golden =
                 "{\"events\":[{\"eventType\":\"upliftAssignment\",\"eventId\":\"134e4d62-421c-437a-975d-b3b5545ddfbe\","
                 + "\"appId\":\"test-app-id\",\"eventTime\":1792592101176,\"userId\":\"6c0f2b0e9d6a4f7f8a0c1d2e3f405162\","
-                + "\"platform\":\"android\",\"customPayload\":{\"experiment_id\":\"studio_mygame-20261016-50\","
+                + "\"platform\":\"android\",\"appVersion\":\"1.0.36\","
+                + "\"customPayload\":{\"experiment_id\":\"studio_mygame-20261016-50\","
                 + "\"group\":\"metica\",\"metica_route\":true,\"metica_percentage\":50.0,"
                 + "\"config_source\":\"remote_this_session\",\"session_id\":\"18e09451d68345aeacfe1f44cfdbb6e1\","
                 + "\"activity_date_utc\":\"2026-10-21\",\"fetch_latency_ms\":812,\"error\":null,"
                 + "\"consent_status\":\"granted\"}}]}"
+            #expect(body == golden)
+        }
+
+        @Test func bodyLeavesOutAnUnknownAppVersion() {
+            let event = QueuedEvent(
+                name: "upliftConfigFetch", eventId: "134e4d62-421c-437a-975d-b3b5545ddfbe",
+                eventTimeMs: 1_792_592_101_176, userId: "u1", appVersion: nil,
+                payload: ["fetch_status": .string("timeout")])
+            let body = IngestSender.buildBody(
+                [event], appId: "test-app-id", platform: "android", consentStatus: "unknown")
+            let golden =
+                "{\"events\":[{\"eventType\":\"upliftConfigFetch\",\"eventId\":\"134e4d62-421c-437a-975d-b3b5545ddfbe\","
+                + "\"appId\":\"test-app-id\",\"eventTime\":1792592101176,\"userId\":\"u1\",\"platform\":\"android\","
+                + "\"customPayload\":{\"fetch_status\":\"timeout\",\"consent_status\":\"unknown\"}}]}"
             #expect(body == golden)
         }
 
@@ -61,9 +77,12 @@ extension SharedEngineSuite {
             #expect(request.apiKey == H.apiKey)
             let event = try #require(request.events.first)
             #expect(
-                event.keys == ["eventType", "eventId", "appId", "eventTime", "userId", "platform", "customPayload"],
+                event.keys == [
+                    "eventType", "eventId", "appId", "eventTime", "userId", "platform", "appVersion", "customPayload",
+                ],
                 "no device or SDK version fields")
             #expect(event["eventType"]?.string == "upliftAssignment")
+            #expect(event["appVersion"]?.string == H.version)
             #expect(Self.isLowercaseUUIDv4(event["eventId"]?.string))
             #expect(event["appId"]?.string == H.appId)
             #expect(event["eventTime"]?.int64 == 1_792_144_800_000)
@@ -428,6 +447,54 @@ extension SharedEngineSuite {
             #expect(event["eventId"]?.string == "134e4d62-421c-437a-975d-b3b5545ddfbe", "same event, same id")
             #expect(
                 event.keys == ["eventType", "eventId", "appId", "eventTime", "userId", "platform", "customPayload"])
+        }
+
+        @Test func eventKeepsTheAppVersionItWasLoggedWith() {
+            let h = Harness()
+            h.transport.autoStatus = nil
+            h.newProcess()
+            ABAssignment.reportRemoteConfig(.fetchFailed, value: nil, error: "offline")
+            #expect(h.storedQueue().first?["app_version"]?.string == H.version)
+
+            // The app is updated before the event is sent.
+            let before = h.transport.requests.count
+            h.transport.autoStatus = 202
+            h.appVersion = "1.0.37"
+            h.newProcess()
+            ABAssignment.reportRemoteConfig(.fetchFailed, value: nil, error: "offline")
+            let sent = h.transport.requests[before...].flatMap(\.events)
+            #expect(sent.count == 2)
+            #expect(sent.first?["appVersion"]?.string == H.version, "logged by the old build")
+            #expect(sent.last?["appVersion"]?.string == "1.0.37")
+            #expect(h.storedQueue().isEmpty)
+        }
+
+        @Test(arguments: [nil, ""] as [String?])
+        func unknownAppVersionIsLeftOut(appVersion: String?) throws {
+            let h = Harness()
+            h.appVersion = appVersion
+            h.startSessionCached(H.configA())
+            let event = try #require(h.transport.last.events.first)
+            #expect(
+                event.keys == ["eventType", "eventId", "appId", "eventTime", "userId", "platform", "customPayload"])
+            #expect(h.errors.isEmpty)
+        }
+
+        @Test func longAppVersionIsCapped() throws {
+            let h = Harness()
+            h.appVersion = String(repeating: "9", count: 300)
+            h.startSessionCached(H.configA())
+            let sent = try #require(h.transport.last.events.first?["appVersion"]?.string)
+            #expect(sent.utf16.count == 200)
+            #expect(sent.hasSuffix(EventValidation.truncationSuffix))
+        }
+
+        @Test func appVersionIsNotInTheListenerPayload() throws {
+            let h = Harness()
+            h.startSessionCached(H.configA())
+            let payload = try #require(h.assignments().first?.payload)
+            #expect(payload["appVersion"] == nil)
+            #expect(payload["app_version"] == nil)
         }
 
         @Test func pauseSendsAtOnceInsteadOfWaitingForTheBackoff() {

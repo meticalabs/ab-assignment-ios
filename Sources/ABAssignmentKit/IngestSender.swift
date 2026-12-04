@@ -100,15 +100,19 @@ final class IngestSender {
         let events = batch.map { event -> JSONValue in
             var payload = event.payload
             payload.set(.string(consentStatus), forKey: "consent_status")
-            return .object([
+            var item: JSONObject = [
                 "eventType": .string(event.name),
                 "eventId": .string(event.eventId),
                 "appId": .string(appId),
                 "eventTime": .number(JSONNumber(event.eventTimeMs)),
                 "userId": .string(event.userId),
                 "platform": platform.map { .string($0) } ?? .null,
-                "customPayload": .object(payload),
-            ])
+            ]
+            if let appVersion = event.appVersion {
+                item.add(.string(appVersion), forKey: "appVersion")
+            }
+            item.add(.object(payload), forKey: "customPayload")
+            return .object(item)
         }
         return JSON.write(.object(["events": .array(events)]), escaping: .newtonsoft)
     }

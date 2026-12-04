@@ -15,11 +15,12 @@ internal static class EngineAccess {
     public static string SessionId => (string)SessionIdField.GetValue(Engine);
 
     /// <summary>
-    /// A new process over the given storage, clock and transport, with the main thread recorded the way the player
-    /// records it before the first scene loads.
+    /// A new process over the given storage, clock, transport, platform and app version, with the main thread
+    /// recorded the way the player records it before the first scene loads.
     /// </summary>
-    public static void StartProcess(FixtureStore store, FixtureClock clock, FixtureTransport transport, string platform) {
-        ABAssignment.ResetForTests(store, clock, transport, platform);
+    public static void StartProcess(FixtureStore store, FixtureClock clock, FixtureTransport transport, string platform,
+        string appVersion) {
+        ABAssignment.ResetForTests(store, clock, transport, platform, appVersion);
         Engine.SetMainThread(Thread.CurrentThread.ManagedThreadId);
     }
 

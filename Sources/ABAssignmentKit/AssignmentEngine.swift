@@ -33,6 +33,7 @@ final class AssignmentEngine {
     private let clock: AssignmentClock
     private let queue: EventQueue
     private let platform: String?
+    private let readAppVersion: () -> String?
     private let decided: Locked<ABAssignment.Assignment?>
     private let makeDriver: DriverFactory
     private lazy var sender = IngestSender(
@@ -51,6 +52,8 @@ final class AssignmentEngine {
     private var sessionUserId = ""
     private var sessionId = ""
     private var sessionError: String?
+    // Read once at session start; nil when unknown.
+    private var appVersion: String?
     private var initMs: Int64 = 0
 
     private var remoteThisSession: AssignmentConfig?
@@ -77,12 +80,13 @@ final class AssignmentEngine {
 
     init(
         store: KeyValueStore, clock: AssignmentClock, transport: IngestTransport, platform: String?,
-        jitter: @escaping () -> Double, decided: Locked<ABAssignment.Assignment?>,
-        makeDriver: @escaping DriverFactory
+        readAppVersion: @escaping () -> String?, jitter: @escaping () -> Double,
+        decided: Locked<ABAssignment.Assignment?>, makeDriver: @escaping DriverFactory
     ) {
         self.store = store
         self.clock = clock
         self.platform = platform
+        self.readAppVersion = readAppVersion
         self.decided = decided
         self.makeDriver = makeDriver
         self.transport = transport
@@ -111,6 +115,7 @@ final class AssignmentEngine {
                 "Starting the session failed; the device will be unassigned this session: " + Self.errorText(error))
             sessionError = Self.truncate(Self.errorText(error))
         }
+        appVersion = Self.normalizedAppVersion(readAppVersion())
         // Separate, so a failure above does not leave earlier sessions' events unloaded (and then overwritten).
         do {
             try queue.load()
@@ -743,7 +748,7 @@ final class AssignmentEngine {
         queue.enqueue(
             QueuedEvent(
                 name: eventName, eventId: TextRules.guidD(UUID()), eventTimeMs: UTCTime.unixMilliseconds(clock.utcNow),
-                userId: sessionUserId, payload: EventQueue.storedPayload(capped)))
+                userId: sessionUserId, appVersion: appVersion, payload: EventQueue.storedPayload(capped)))
         notifyListeners(eventName, capped)
         sender.trySend()
     }
@@ -813,6 +818,14 @@ final class AssignmentEngine {
 
     private static func dailyMarker(_ experimentId: String, _ date: String) -> String {
         experimentId + "|" + date
+    }
+
+    /// Nil or empty means unknown (nil); a longer value is capped like a payload string.
+    static func normalizedAppVersion(_ appVersion: String?) -> String? {
+        guard let appVersion, !appVersion.isEmpty else {
+            return nil
+        }
+        return EventValidation.cap(appVersion)
     }
 
     private static func truncate(_ text: String) -> String {

@@ -809,6 +809,7 @@
     "user_id": "user-0",
     "app_id": "testApp",
     "platform": "android",
+    "app_version": "1.0.36",
     "consent_status": "unknown",
     "payloads": [
       {
@@ -922,7 +923,21 @@
           {"key": "😀", "type": "string", "value": "v"}
         ]
       },
-      {"name": "upliftAssignment", "fields": []}
+      {"name": "upliftAssignment", "fields": []},
+      {
+        "name": "upliftConfigFetch",
+        "app_version": null,
+        "fields": [
+          {"key": "fetch_status", "type": "string", "value": "timeout"}
+        ]
+      },
+      {
+        "name": "upliftConfigFetch",
+        "app_version": "2.0 \"beta\" \\ \u2028\u0001 é😀 </script>",
+        "fields": [
+          {"key": "fetch_status", "type": "string", "value": "timeout"}
+        ]
+      }
     ]
   }
 }
