@@ -1411,6 +1411,74 @@
       ]
     },
     {
+      "name": "app_version_kept_across_app_update",
+      "description": "An event is stored with the app version of the build that logged it (app_version in the queue) and keeps it when a newer build sends it; the newer build's own event carries the new version.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "fetch_failed", "value": null, "error": "offline"},
+        {"op": "snapshot_store"},
+        {"op": "set_app_version", "version": "1.0.37"},
+        {"op": "relaunch"},
+        {"op": "set_auto_respond", "status": 202},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "fetch_failed", "value": null, "error": "offline"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "app_version_null_is_left_out",
+      "description": "With no app version, appVersion is left out of every event and the queue stores app_version null; nothing is logged.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "app_version": null,
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "snapshot_store"},
+        {"op": "respond", "status": 202}
+      ]
+    },
+    {
+      "name": "app_version_empty_is_left_out",
+      "description": "An empty app version is unknown, exactly like null.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "app_version": "",
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "snapshot_store"},
+        {"op": "respond", "status": 202}
+      ]
+    },
+    {
+      "name": "app_version_long_is_capped",
+      "description": "An app version longer than 200 UTF-16 code units is cut like a payload string, before it is stored.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "app_version": [{"repeat": "v", "count": 300}],
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "fetch_failed", "value": null, "error": "offline"},
+        {"op": "snapshot_store"},
+        {"op": "respond", "status": 202}
+      ]
+    },
+    {
+      "name": "app_version_escapes",
+      "description": "The app version is written with the request body escaping rules.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "app_version": "2.0 \"beta\" \\ \u2028\u0001 é😀 </script>",
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "fetch_failed", "value": null, "error": "offline"}
+      ]
+    },
+    {
       "name": "is_valid_config",
       "description": "IsValidConfig gives the same verdict and text as the runtime rules and never changes state.",
       "initial_store": {"metica_assignment_user_id_v1": "user-0"},

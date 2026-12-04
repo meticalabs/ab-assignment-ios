@@ -35,6 +35,7 @@ internal static class ScenarioRunner {
 
 internal sealed class Scenario {
     private const string DefaultPlatform = "android";
+    private const string DefaultAppVersion = "1.0.36";
     private const string DefaultStartUtc = "2026-10-16T10:00:00Z";
     private const long DefaultAutoRespond = 202;
 
@@ -69,13 +70,14 @@ internal sealed class Scenario {
         { "flush", new string[0] },
         { "respond", new[] { "status", "timeout", "error" } },
         { "set_auto_respond", new[] { "status" } },
+        { "set_app_version", new[] { "version" } },
         { "relaunch", new string[0] },
         { "snapshot_store", new string[0] },
         { "off_main_thread", new[] { "step" } }
     };
 
     private static readonly HashSet<string> MainThreadOnlyOps = new HashSet<string> {
-        "advance", "respond", "set_auto_respond", "relaunch", "snapshot_store", "off_main_thread"
+        "advance", "respond", "set_auto_respond", "set_app_version", "relaunch", "snapshot_store", "off_main_thread"
     };
 
     private sealed class StepRecord {
@@ -97,6 +99,7 @@ internal sealed class Scenario {
     private FixtureClock _clock;
     private FixtureTransport _transport;
     private string _platform;
+    private string _appVersion;
     private StepRecord _step;
     private string _callbackFailure;
 
@@ -111,6 +114,14 @@ internal sealed class Scenario {
         _platform = DefaultPlatform;
         if (_input.ContainsKey("platform")) {
             _platform = (string)_input["platform"];
+        }
+        _appVersion = DefaultAppVersion;
+        if (_input.ContainsKey("app_version")) {
+            _appVersion = Text.Expand(_input["app_version"]);
+        }
+        JToken appVersionValue = JValue.CreateNull();
+        if (_appVersion != null) {
+            appVersionValue = _appVersion;
         }
         string startUtc = DefaultStartUtc;
         if (_input.ContainsKey("start_utc")) {
@@ -184,6 +195,7 @@ internal sealed class Scenario {
             ["description"] = description,
             ["requires_debug_build"] = requiresDebugBuild,
             ["platform"] = platformValue,
+            ["app_version"] = appVersionValue,
             ["start_utc"] = startUtc,
             ["initial_store"] = initialStore,
             ["initial_fail_key"] = failKeyValue,
@@ -199,7 +211,7 @@ internal sealed class Scenario {
     private void StartProcess() {
         _transport.Pending.Clear();
         _extraListeners.Clear();
-        EngineAccess.StartProcess(_store, _clock, _transport, _platform);
+        EngineAccess.StartProcess(_store, _clock, _transport, _platform, _appVersion);
         ABAssignment.EventLogged += OnRecordedEvent;
     }
 
@@ -307,6 +319,9 @@ internal sealed class Scenario {
                 return null;
             case "set_auto_respond":
                 _transport.AutoStatus = (long?)step["status"];
+                return null;
+            case "set_app_version":
+                _appVersion = (string)step["version"];
                 return null;
             case "relaunch":
                 StartProcess();
