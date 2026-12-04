@@ -1,0 +1,24 @@
+{
+  "originHash" : "c1e01043c15a1c8446f177e0a5d4aac7c0e5faf7ea394321f9fdecee3b9fb612",
+  "pins" : [
+    {
+      "identity" : "applovin-max-swift-package",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/AppLovin/AppLovin-MAX-Swift-Package",
+      "state" : {
+        "revision" : "02544c3400d228cce5718e22f71f8d02787ba91e",
+        "version" : "13.6.4"
+      }
+    },
+    {
+      "identity" : "metica-ios-sdk-releases",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/meticalabs/metica-ios-sdk-releases",
+      "state" : {
+        "revision" : "a9a79fdb619c5e8b943a243c7e9b6603c3cf706d",
+        "version" : "2.6.0"
+      }
+    }
+  ],
+  "version" : 3
+}

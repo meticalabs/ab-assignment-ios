@@ -1,0 +1,1428 @@
+{
+  "scenarios": [
+    {
+      "name": "fresh_install_remote_before_need_metica",
+      "description": "A valid value arrives before the group is needed; user-0 lands in metica under the 50% experiment.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "tag_placement", "placement": "MissionComplete"},
+        {"op": "try_get_current"},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "fresh_install_remote_before_need_baseline",
+      "description": "user-0 lands in baseline under the 12.5% experiment; the percentage is sent as the double 12.5.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-12.5\",\"metica_percentage\":12.5,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "tag_placement", "placement": "MissionComplete"}
+      ]
+    },
+    {
+      "name": "fresh_install_generated_user_id",
+      "description": "No stored user id: the library generates one (placeholder <user-1>), stores it and keeps it across sessions. No config, so the random id never reaches a bucket.",
+      "steps": [
+        {"op": "user_id"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "snapshot_store"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "user_id"},
+        {"op": "current"},
+        {"op": "report_custom_id", "custom_id": "p-1"}
+      ]
+    },
+    {
+      "name": "user_id_does_not_decide_the_group",
+      "description": "Reading UserId and reporting the fetch do not decide the group; the first Current does.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "user_id"},
+        {"op": "try_get_current"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "try_get_current"},
+        {"op": "current"},
+        {"op": "try_get_current"}
+      ]
+    },
+    {
+      "name": "value_after_first_need_then_cached_after_relaunch",
+      "description": "The group is needed before any value: unassigned_waiting. The later value is cached and decides the next session.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "tag_placement", "placement": "banner"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "cached_value_and_new_remote_under_another_experiment",
+      "description": "A cached value for experiment A and a new value for B before the group is needed: B decides this session.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261016-50\\\",\\\"metica_percentage\\\":50,\\\"enabled\\\":true}\",\"received_at_utc\":\"2026-10-15T00:00:00Z\"}"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "cached_value_decides_before_new_remote",
+      "description": "The cached value decides; a new value for B received afterwards applies from the next session.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261016-50\\\",\\\"metica_percentage\\\":50,\\\"enabled\\\":true}\",\"received_at_utc\":\"2026-10-15T00:00:00Z\"}"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "second_valid_value_before_decision_replaces_the_first",
+      "description": "Two valid values before the group is needed: the second one decides and is cached; only one fetch event is sent.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "report_remote_config", "status": "fetch_failed", "value": null, "error": "late failure"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true}", "error": null},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "enrolment_records_keep_the_last_eight",
+      "description": "Nine experiments over nine sessions: the enrolment record keeps the last eight; is_new_assignment is true each time.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "repeat", "count": 9, "steps": [{"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"}, {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-2026100{i}-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null}, {"op": "current"}, {"op": "relaunch"}]},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261009-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "tag_placement_decides_the_group",
+      "description": "TagPlacement is a first need: it decides the group and sends upliftAssignment.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "tag_placement", "placement": null},
+        {"op": "try_get_current"},
+        {"op": "tag_placement", "placement": "metica|x"}
+      ]
+    },
+    {
+      "name": "ads_init_decides_unassigned",
+      "description": "ReportAdsInit is a first need: with no value it decides unassigned; the outcome is sent with an empty experiment.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 250},
+        {"op": "report_ads_init", "stage": "succeeded"},
+        {"op": "try_get_current"}
+      ]
+    },
+    {
+      "name": "kill_switch_before_decision",
+      "description": "enabled false before the group is needed: group metica, route off, ads init network applovin.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":false}", "error": null},
+        {"op": "current"},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 500},
+        {"op": "report_ads_init", "stage": "succeeded"},
+        {"op": "tag_placement", "placement": "x"}
+      ]
+    },
+    {
+      "name": "kill_switch_after_decision_and_across_relaunch",
+      "description": "The kill switch arrives after the decision: cached, applies next session; turning it back on restores the route.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":false}", "error": null},
+        {"op": "current"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "kill_switch_cached",
+      "description": "A cached kill switch value decides the next cold start.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261016-50\\\",\\\"metica_percentage\\\":50,\\\"enabled\\\":false}\",\"received_at_utc\":\"2026-10-15T00:00:00Z\"}"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "invalid_remote_value_without_cache",
+      "description": "An invalid value is reported as invalid with the reason; with no cache the session is unassigned.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "not json", "error": null},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "invalid_remote_value_with_cache",
+      "description": "An invalid value (id percentage mismatch) is ignored; the cached value decides.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261016-50\\\",\\\"metica_percentage\\\":50,\\\"enabled\\\":true}\",\"received_at_utc\":\"2026-10-15T00:00:00Z\"}"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":90,\"enabled\":true}", "error": null},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "invalid_remote_value_long_error",
+      "description": "The invalid reason is longer than 256 characters: cut to 256, then capped to 200 in the event.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "missing_remote_value",
+      "description": "Success with a null value is reported as missing; a second report in the session sends nothing.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": null, "error": null},
+        {"op": "report_remote_config", "status": "success", "value": "", "error": null},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "missing_remote_value_empty_string",
+      "description": "Success with an empty value is reported as missing.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261016-50\\\",\\\"metica_percentage\\\":50,\\\"enabled\\\":true}\",\"received_at_utc\":\"2026-10-15T00:00:00Z\"}"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "", "error": null},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "fetch_failed_uses_the_cache",
+      "description": "fetch_failed with an error text; the cached value decides.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261016-50\\\",\\\"metica_percentage\\\":50,\\\"enabled\\\":true}\",\"received_at_utc\":\"2026-10-15T00:00:00Z\"}"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "fetch_failed", "value": null, "error": "network unavailable"},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "activation_failed_without_cache",
+      "description": "activation_failed without an error text and without cache.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "activation_failed", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "fetch_failed_long_error",
+      "description": "A fetch error text longer than the caps.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "fetch_failed", "value": null, "error": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "unreadable_cache_is_ignored",
+      "description": "A cached record that is not JSON, and one whose value is invalid, are ignored with a warning.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_config_v1": "{not json"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":90,\"enabled\":true}", "error": null},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "fetch_timeout_then_late_result_before_decision",
+      "description": "No report within 10 s sends timeout; one late result is still sent and still decides the group.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "advance", "ms": 9999},
+        {"op": "tick"},
+        {"op": "advance", "ms": 1},
+        {"op": "tick"},
+        {"op": "tick"},
+        {"op": "advance", "ms": 2000},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "fetch_timeout_then_late_result_after_decision",
+      "description": "Timeout, decision, then a late failure is sent and a later success is not sent but is cached.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "advance", "ms": 10000},
+        {"op": "tick"},
+        {"op": "current"},
+        {"op": "advance", "ms": 5000},
+        {"op": "report_remote_config", "status": "fetch_failed", "value": null, "error": "late"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "fetch_timeout_counts_from_session_start",
+      "description": "The session starts at the first API call (UserId here), not at initialize; the timeout counts from it.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "user_id"},
+        {"op": "advance", "ms": 6000},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "advance", "ms": 4000},
+        {"op": "tick"}
+      ]
+    },
+    {
+      "name": "ads_init_success_with_metica_fields",
+      "description": "Started then succeeded with metica_internal_group and forced_holdout; Started decides the group.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "try_get_current"},
+        {"op": "advance", "ms": 1500},
+        {"op": "report_ads_init", "stage": "succeeded", "metica_internal_group": "trial", "forced_holdout": false, "error": "ignored"}
+      ]
+    },
+    {
+      "name": "ads_init_forced_holdout_true",
+      "description": "forced_holdout true and the holdout internal group.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 10},
+        {"op": "report_ads_init", "stage": "succeeded", "metica_internal_group": "holdout", "forced_holdout": true}
+      ]
+    },
+    {
+      "name": "ads_init_failed_long_error",
+      "description": "Failed with an error longer than the caps; the Metica fields are ignored on failure; a second outcome is ignored.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 2000},
+        {"op": "report_ads_init", "stage": "failed", "error": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "metica_internal_group": "trial", "forced_holdout": true},
+        {"op": "report_ads_init", "stage": "succeeded"},
+        {"op": "report_ads_init", "stage": "started"}
+      ]
+    },
+    {
+      "name": "ads_init_failed_empty_error",
+      "description": "Failed with an empty error sends no error field.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 5},
+        {"op": "report_ads_init", "stage": "failed", "error": ""}
+      ]
+    },
+    {
+      "name": "ads_init_pending_timeout_then_late_outcome",
+      "description": "No outcome within 30 s sends pending_timeout; one late outcome is still sent; more are ignored.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 29999},
+        {"op": "tick"},
+        {"op": "advance", "ms": 1},
+        {"op": "tick"},
+        {"op": "tick"},
+        {"op": "advance", "ms": 5000},
+        {"op": "report_ads_init", "stage": "succeeded", "metica_internal_group": "holdout", "forced_holdout": true},
+        {"op": "report_ads_init", "stage": "failed", "error": "x"}
+      ]
+    },
+    {
+      "name": "ads_init_skipped_low_memory_with_one_retry",
+      "description": "skipped_low_memory without Started (elapsed 0), then one retry is reported as a new attempt.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "report_ads_init", "stage": "skipped_low_memory"},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 800},
+        {"op": "report_ads_init", "stage": "succeeded"},
+        {"op": "report_ads_init", "stage": "skipped_low_memory"},
+        {"op": "report_ads_init", "stage": "started"}
+      ]
+    },
+    {
+      "name": "ads_init_repeated_skips_allow_one_retry",
+      "description": "Started, skipped, Started, skipped: no third attempt.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 100},
+        {"op": "report_ads_init", "stage": "skipped_low_memory"},
+        {"op": "advance", "ms": 100},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 100},
+        {"op": "report_ads_init", "stage": "skipped_low_memory"},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 31000},
+        {"op": "tick"}
+      ]
+    },
+    {
+      "name": "ads_init_timeout_on_the_retry_attempt",
+      "description": "The 30 s timeout of the retry counts from its Started.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 1000},
+        {"op": "report_ads_init", "stage": "skipped_low_memory"},
+        {"op": "advance", "ms": 5000},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 29999},
+        {"op": "tick"},
+        {"op": "advance", "ms": 1},
+        {"op": "tick"},
+        {"op": "report_ads_init", "stage": "succeeded"}
+      ]
+    },
+    {
+      "name": "ads_init_double_started",
+      "description": "A second Started is ignored; elapsed counts from the first.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 1000},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 1000},
+        {"op": "report_ads_init", "stage": "succeeded"}
+      ]
+    },
+    {
+      "name": "ads_init_outcome_without_started",
+      "description": "An outcome without Started has elapsed 0; Started after an outcome is ignored.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-12.5\",\"metica_percentage\":12.5,\"enabled\":true}", "error": null},
+        {"op": "report_ads_init", "stage": "succeeded", "metica_internal_group": "trial"},
+        {"op": "report_ads_init", "stage": "started"}
+      ]
+    },
+    {
+      "name": "day_change_while_running",
+      "description": "Foreground across midnight sends one upliftAssignment for the new day with the same session.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "start_utc": "2026-10-16T23:59:00Z",
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "advance", "ms": 59999},
+        {"op": "tick"},
+        {"op": "advance", "ms": 1},
+        {"op": "tick"},
+        {"op": "tick"},
+        {"op": "advance", "ms": 86400000},
+        {"op": "tick"}
+      ]
+    },
+    {
+      "name": "day_change_on_resume",
+      "description": "Background past midnight: resume sends one; further resumes and a pause send none.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "start_utc": "2026-10-16T23:00:00Z",
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "pause"},
+        {"op": "advance", "ms": 7200000},
+        {"op": "resume"},
+        {"op": "resume"},
+        {"op": "tick"},
+        {"op": "pause"},
+        {"op": "advance", "ms": 1000},
+        {"op": "resume"}
+      ]
+    },
+    {
+      "name": "day_change_already_covered_by_a_custom_id_event",
+      "description": "After midnight a custom id change sends upliftAssignment for the new day first; the tick then sends nothing.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "start_utc": "2026-10-16T23:59:00Z",
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "advance", "ms": 120000},
+        {"op": "add_custom_user_id", "source": "player", "id": "p-1"},
+        {"op": "tick"}
+      ]
+    },
+    {
+      "name": "day_change_across_relaunch",
+      "description": "A cold start always sends; the daily marker follows the latest send.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261016-50\\\",\\\"metica_percentage\\\":50,\\\"enabled\\\":true}\",\"received_at_utc\":\"2026-10-15T00:00:00Z\"}"},
+      "start_utc": "2026-10-16T23:00:00Z",
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "pause"},
+        {"op": "advance", "ms": 7200000},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "tick"},
+        {"op": "resume"},
+        {"op": "advance", "ms": 86400000},
+        {"op": "tick"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "event_queued_on_day_one_sent_on_day_two",
+      "description": "An event that fails on day one is sent on day two with its original date and time, followed by the new day's ping.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261016-50\\\",\\\"metica_percentage\\\":50,\\\"enabled\\\":true}\",\"received_at_utc\":\"2026-10-15T00:00:00Z\"}"},
+      "auto_respond": 503,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "advance", "ms": 86400000},
+        {"op": "set_auto_respond", "status": 202},
+        {"op": "tick"}
+      ]
+    },
+    {
+      "name": "dates_use_utc",
+      "description": "23:59:59.999 UTC is still the old day; one millisecond later is the new day.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "start_utc": "2026-12-31T23:59:00Z",
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "advance", "ms": 59999},
+        {"op": "current"},
+        {"op": "advance", "ms": 1},
+        {"op": "tick"}
+      ]
+    },
+    {
+      "name": "add_custom_user_id_before_and_after_decision",
+      "description": "A pair added before the decision rides on the first event; new and changed pairs send one more; repeats are silent.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "add_custom_user_id", "source": "player", "id": "p-1"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "add_custom_user_id", "source": "player", "id": "p-1"},
+        {"op": "add_custom_user_id", "source": "device_unique_identifier", "id": "d 1+2"},
+        {"op": "add_custom_user_id", "source": "player", "id": "p-2"},
+        {"op": "add_custom_user_id", "source": "Zeta", "id": "z"},
+        {"op": "add_custom_user_id", "source": "", "id": "x"},
+        {"op": "add_custom_user_id", "source": "s", "id": null},
+        {"op": "add_custom_user_id", "source": "s", "id": " "},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "unreadable_custom_ids_are_ignored",
+      "description": "A stored custom id record that is not a JSON object is ignored with a warning and replaced on the next add.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_custom_ids_v1": "[1,2]"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "add_custom_user_id", "source": "player", "id": "p-1"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "unreadable_stored_queue_is_cleared",
+      "description": "A stored queue that is not a JSON array is cleared with a warning at session start; unreadable enrolment records are reset.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_queue_v1": "not json", "metica_assignment_v1": "{}"},
+      "steps": [
+        {"op": "user_id"},
+        {"op": "snapshot_store"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "unreadable_stored_events_are_dropped",
+      "description": "Unreadable entries of a stored queue are dropped one by one; a complete entry from an earlier session is sent as stored.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_queue_v1": "[\"x\",{\"name\":\"upliftAdsInit\"},{\"payload\":{}},{\"name\":5,\"payload\":{}},{\"name\":\"upliftAdsInit\",\"payload\":{\"outcome\":\"success\",\"elapsed_ms\":12,\"ratio\":0.5,\"flag\":true,\"none\":null},\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"time\":1792144000000,\"user\":\"user-0\"},{\"name\":\"upliftAssignment\",\"payload\":{\"group\":\"metica\"},\"id\":\"00000000-0000-4000-8000-0000000000bb\",\"time\":1792144000001,\"user\":\"other-user\"}]"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "report_custom_id_cases",
+      "description": "Valid, duplicate, new pair, invalid, before initialize and in a new session.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "report_custom_id", "custom_id": "player-42"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_custom_id", "custom_id": "player-42"},
+        {"op": "report_custom_id", "custom_id": "player-42", "source": "studio"},
+        {"op": "report_custom_id", "custom_id": "player-42", "source": "studio"},
+        {"op": "report_custom_id", "custom_id": "player-43"},
+        {"op": "report_custom_id", "custom_id": "   "},
+        {"op": "report_custom_id", "custom_id": null},
+        {"op": "report_custom_id", "custom_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+        {"op": "report_custom_id", "custom_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+        {"op": "report_custom_id", "custom_id": "p", "source": ""},
+        {"op": "report_custom_id", "custom_id": "p", "source": "\u00a0"},
+        {"op": "report_custom_id", "custom_id": "p", "source": "sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"},
+        {"op": "report_custom_id", "custom_id": " padded ", "source": " src "},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_custom_id", "custom_id": "player-42"}
+      ]
+    },
+    {
+      "name": "report_custom_id_does_not_decide",
+      "description": "ReportCustomId never decides the group; a later value still decides this session.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_custom_id", "custom_id": "player-42", "source": "login"},
+        {"op": "try_get_current"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "consent_changes_between_queue_and_send",
+      "description": "An event queued under unknown is sent with granted; listeners see the value at log time; persisted across relaunch.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "report_custom_id", "custom_id": "p-1"},
+        {"op": "set_consent_status", "status": "granted"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "respond", "status": 202},
+        {"op": "set_consent_status", "status": "denied"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "respond", "status": 202},
+        {"op": "respond", "status": 202},
+        {"op": "snapshot_store"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "respond", "status": 202},
+        {"op": "set_consent_status", "status": "unknown"},
+        {"op": "snapshot_store"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "respond", "status": 202}
+      ]
+    },
+    {
+      "name": "consent_stored_value_is_loaded",
+      "description": "A stored consent value is read at session start; an unrecognised stored value is unknown.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_consent_v1": "GRANTED", "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261016-50\\\",\\\"metica_percentage\\\":50,\\\"enabled\\\":true}\",\"received_at_utc\":\"2026-10-15T00:00:00Z\"}"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "relaunch"},
+        {"op": "set_consent_status", "status": "granted"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "events_queued_before_initialize",
+      "description": "Everything before Initialize is queued (with a warning at decision) and sent in one batch on Initialize.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 100},
+        {"op": "report_ads_init", "stage": "succeeded"},
+        {"op": "report_custom_id", "custom_id": "p"},
+        {"op": "snapshot_store"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "invalid_custom_domain_then_corrected",
+      "description": "An invalid custom domain throws and changes nothing; a corrected call works and is the only host.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key", "custom_domain": "https://api.customer.com/metica"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key", "custom_domain": " API.customer.com:8443 "}
+      ]
+    },
+    {
+      "name": "custom_domain_cleartext_warning",
+      "description": "An http custom domain logs a warning and is used.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key", "custom_domain": "http://localhost:8080"},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "blank_app_id_or_api_key",
+      "description": "Blank or null app id or key is an error and ignored; events stay queued until a valid call.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "", "api_key": "k"},
+        {"op": "initialize", "app_id": "  ", "api_key": "k"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "\t"},
+        {"op": "initialize", "app_id": null, "api_key": "k"},
+        {"op": "initialize", "app_id": "testApp", "api_key": null},
+        {"op": "initialize", "app_id": "\u3000", "api_key": "k"},
+        {"op": "current"},
+        {"op": "initialize", "app_id": "a b+c", "api_key": " key "}
+      ]
+    },
+    {
+      "name": "second_initialize",
+      "description": "A second Initialize is ignored with a warning; an invalid custom domain still throws after a successful one.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "initialize", "app_id": "otherApp", "api_key": "other-key"},
+        {"op": "initialize", "app_id": "otherApp", "api_key": "other-key", "custom_domain": "bad domain"},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "blank_custom_domain_uses_production",
+      "description": "A whitespace custom domain means Metica production.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key", "custom_domain": " \t "},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "custom_domain_equal_to_production_keeps_the_relay",
+      "description": "A custom domain that normalises to the production URL keeps the relay behind it.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key", "custom_domain": "API-global-gateway.prod-eu.metica.com/"},
+        {"op": "current"},
+        {"op": "respond", "timeout": true},
+        {"op": "advance", "ms": 2000},
+        {"op": "tick"},
+        {"op": "respond", "status": 202}
+      ]
+    },
+    {
+      "name": "client_managed_pending_state",
+      "description": "Before the report: pending result, nothing decided or sent, Started accepted, outcome and remote config ignored, no fetch timeout.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "set_assignment_mode", "mode": "client_managed"},
+        {"op": "current"},
+        {"op": "try_get_current"},
+        {"op": "tag_placement", "placement": "x"},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "report_ads_init", "stage": "succeeded"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "advance", "ms": 10000},
+        {"op": "tick"},
+        {"op": "advance", "ms": 30000},
+        {"op": "tick"},
+        {"op": "add_custom_user_id", "source": "player", "id": "p-1"},
+        {"op": "report_custom_id", "custom_id": "p-1"},
+        {"op": "try_get_current"}
+      ]
+    },
+    {
+      "name": "client_managed_report_null_then_provider_ids",
+      "description": "Report with a null provider id, then a real one, a repeat, a changed one; other group or experiment is rejected.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "set_assignment_mode", "mode": "client_managed"},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 31000},
+        {"op": "tick"},
+        {"op": "report_client_assignment", "group": "metica", "provider_user_id": null, "experiment_id": "exp-1"},
+        {"op": "tick"},
+        {"op": "current"},
+        {"op": "report_client_assignment", "group": "metica", "provider_user_id": null, "experiment_id": "exp-1"},
+        {"op": "report_client_assignment", "group": "metica", "provider_user_id": "prov-1", "experiment_id": "exp-1"},
+        {"op": "report_client_assignment", "group": "metica", "provider_user_id": "prov-1", "experiment_id": "exp-1"},
+        {"op": "report_client_assignment", "group": "metica", "provider_user_id": "prov-2", "experiment_id": "exp-1"},
+        {"op": "report_client_assignment", "group": "baseline", "provider_user_id": "prov-2", "experiment_id": "exp-1"},
+        {"op": "report_client_assignment", "group": "metica", "provider_user_id": "prov-2", "experiment_id": "exp-2"},
+        {"op": "report_client_assignment", "group": "metica", "provider_user_id": "prov-3", "experiment_id": null},
+        {"op": "report_ads_init", "stage": "succeeded", "metica_internal_group": "trial"},
+        {"op": "set_assignment_mode", "mode": "automatic"},
+        {"op": "set_assignment_mode", "mode": "client_managed"},
+        {"op": "current"},
+        {"op": "tag_placement", "placement": "x"}
+      ]
+    },
+    {
+      "name": "client_managed_baseline_daily_row_and_relaunch",
+      "description": "Baseline report without experiment; the day change resends it with the provider id; a relaunch resets the mode.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261016-50\\\",\\\"metica_percentage\\\":50,\\\"enabled\\\":true}\",\"received_at_utc\":\"2026-10-15T00:00:00Z\"}"},
+      "start_utc": "2026-10-16T23:00:00Z",
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "set_assignment_mode", "mode": "client_managed"},
+        {"op": "report_client_assignment", "group": "baseline", "provider_user_id": "prov-9"},
+        {"op": "current"},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 50},
+        {"op": "report_ads_init", "stage": "failed", "error": "no fill"},
+        {"op": "advance", "ms": 7200000},
+        {"op": "tick"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "tag_placement", "placement": "x"}
+      ]
+    },
+    {
+      "name": "client_managed_day_change_before_provider_id",
+      "description": "A day change before the provider id is known sends no provider_user_id.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "start_utc": "2026-10-16T23:00:00Z",
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "set_assignment_mode", "mode": "client_managed"},
+        {"op": "report_client_assignment", "group": "metica", "provider_user_id": null},
+        {"op": "advance", "ms": 7200000},
+        {"op": "tick"}
+      ]
+    },
+    {
+      "name": "client_managed_report_before_initialize",
+      "description": "A client report before Initialize is queued with a warning and sent on Initialize; no fetch event is ever sent.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "set_assignment_mode", "mode": "client_managed"},
+        {"op": "report_client_assignment", "group": "metica", "provider_user_id": "prov-1", "experiment_id": "exp-1"},
+        {"op": "advance", "ms": 11000},
+        {"op": "tick"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"}
+      ]
+    },
+    {
+      "name": "client_managed_invalid_reports",
+      "description": "Reports without the mode, with unassigned, with blank or long ids are rejected; switching back before a report is allowed.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_client_assignment", "group": "metica", "provider_user_id": "p"},
+        {"op": "set_assignment_mode", "mode": "client_managed"},
+        {"op": "report_client_assignment", "group": "unassigned", "provider_user_id": "p"},
+        {"op": "report_client_assignment", "group": "metica", "provider_user_id": "  "},
+        {"op": "report_client_assignment", "group": "metica", "provider_user_id": "ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"},
+        {"op": "report_client_assignment", "group": "metica", "provider_user_id": "p", "experiment_id": ""},
+        {"op": "report_client_assignment", "group": "metica", "provider_user_id": "p", "experiment_id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"},
+        {"op": "set_assignment_mode", "mode": "client_managed"},
+        {"op": "set_assignment_mode", "mode": "automatic"},
+        {"op": "set_assignment_mode", "mode": "client_managed"},
+        {"op": "report_client_assignment", "group": "metica", "provider_user_id": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp", "experiment_id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}
+      ]
+    },
+    {
+      "name": "client_managed_mode_change_after_automatic_decision",
+      "description": "Changing the mode after the automatic decision is an error and ignored.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "set_assignment_mode", "mode": "client_managed"},
+        {"op": "report_client_assignment", "group": "baseline", "provider_user_id": "p"}
+      ]
+    },
+    {
+      "name": "debug_override_changes_route_from_next_session",
+      "description": "The override applies from the next session, changes the route only, and is cleared by null.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-4", "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261016-50\\\",\\\"metica_percentage\\\":50,\\\"enabled\\\":true}\",\"received_at_utc\":\"2026-10-15T00:00:00Z\"}"},
+      "requires_debug_build": true,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "set_debug_override", "group": "metica"},
+        {"op": "current"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 5},
+        {"op": "report_ads_init", "stage": "succeeded"},
+        {"op": "set_debug_override", "group": "baseline"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "set_debug_override", "group": null},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "debug_override_kill_switch_wins",
+      "description": "With the kill switch on, the override is ignored with a warning.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261016-50\\\",\\\"metica_percentage\\\":50,\\\"enabled\\\":false}\",\"received_at_utc\":\"2026-10-15T00:00:00Z\"}", "metica_assignment_debug_v1": "metica"},
+      "requires_debug_build": true,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "debug_override_unassigned_value_and_client_mode",
+      "description": "A stored override of unassigned turns the route off; the override does not change a client-managed route.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261016-50\\\",\\\"metica_percentage\\\":50,\\\"enabled\\\":true}\",\"received_at_utc\":\"2026-10-15T00:00:00Z\"}", "metica_assignment_debug_v1": "unassigned"},
+      "requires_debug_build": true,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "set_assignment_mode", "mode": "client_managed"},
+        {"op": "report_client_assignment", "group": "baseline", "provider_user_id": "p"},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "storage_failure_on_user_id",
+      "description": "Reading the user id throws: unassigned_error with the exception text; custom ids are rejected; events carry an empty user id.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "initial_fail_key": "metica_assignment_user_id_v1",
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "user_id"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "report_custom_id", "custom_id": "p"},
+        {"op": "set_assignment_mode", "mode": "client_managed"},
+        {"op": "report_ads_init", "stage": "started"},
+        {"op": "advance", "ms": 10},
+        {"op": "report_ads_init", "stage": "succeeded"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "storage_failure_on_cached_config",
+      "description": "Reading the cached config throws while deciding: unassigned_error.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "initial_fail_key": "metica_assignment_config_v1",
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "tag_placement", "placement": "x"}
+      ]
+    },
+    {
+      "name": "storage_failure_on_event_queue",
+      "description": "Loading the stored queue throws at session start: logged; new events are still queued and sent.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "initial_fail_key": "metica_assignment_queue_v1",
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "storage_failure_on_consent",
+      "description": "Reading the consent status throws at session start: the session is unassigned_error.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "initial_fail_key": "metica_assignment_consent_v1",
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "delivery_202_accepted",
+      "description": "One request at a time; a 2xx removes the batch and sends the next.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "respond", "status": 202},
+        {"op": "respond", "status": 200},
+        {"op": "flush"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "delivery_400_and_401_dropped",
+      "description": "4xx other than 408 and 429 drops the batch with an error and sends the next.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "respond", "status": 400},
+        {"op": "respond", "status": 401},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "delivery_retries_with_backoff",
+      "description": "500, 429 and 408 keep the batch and retry after 2, 4 and 8 s with the same event ids.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "respond", "status": 500},
+        {"op": "advance", "ms": 1999},
+        {"op": "tick"},
+        {"op": "advance", "ms": 1},
+        {"op": "tick"},
+        {"op": "respond", "status": 429},
+        {"op": "advance", "ms": 3999},
+        {"op": "tick"},
+        {"op": "advance", "ms": 1},
+        {"op": "tick"},
+        {"op": "respond", "status": 408},
+        {"op": "advance", "ms": 8000},
+        {"op": "tick"},
+        {"op": "respond", "status": 202},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "delivery_backoff_capped_at_five_minutes",
+      "description": "Repeated 503 doubles the delay up to 300 s.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "respond", "status": 503},
+        {"op": "advance", "ms": 300000},
+        {"op": "tick"},
+        {"op": "respond", "status": 503},
+        {"op": "advance", "ms": 300000},
+        {"op": "tick"},
+        {"op": "respond", "status": 503},
+        {"op": "advance", "ms": 300000},
+        {"op": "tick"},
+        {"op": "respond", "status": 503},
+        {"op": "advance", "ms": 300000},
+        {"op": "tick"},
+        {"op": "respond", "status": 503},
+        {"op": "advance", "ms": 300000},
+        {"op": "tick"},
+        {"op": "respond", "status": 503},
+        {"op": "advance", "ms": 300000},
+        {"op": "tick"},
+        {"op": "respond", "status": 503},
+        {"op": "advance", "ms": 300000},
+        {"op": "tick"},
+        {"op": "respond", "status": 503},
+        {"op": "advance", "ms": 300000},
+        {"op": "tick"},
+        {"op": "respond", "status": 503},
+        {"op": "advance", "ms": 300000},
+        {"op": "tick"},
+        {"op": "respond", "status": 503},
+        {"op": "advance", "ms": 300000},
+        {"op": "tick"},
+        {"op": "respond", "status": 202}
+      ]
+    },
+    {
+      "name": "delivery_network_error_twice_then_relay",
+      "description": "Two unreachable sends move to the relay host.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "respond", "error": "network down"},
+        {"op": "advance", "ms": 2000},
+        {"op": "tick"},
+        {"op": "respond", "error": "network down"},
+        {"op": "advance", "ms": 4000},
+        {"op": "tick"},
+        {"op": "respond", "status": 202},
+        {"op": "current"},
+        {"op": "respond", "status": 202}
+      ]
+    },
+    {
+      "name": "delivery_timeout_then_relay",
+      "description": "A timeout moves to the relay at once; the backoff still applies.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "respond", "timeout": true},
+        {"op": "advance", "ms": 1999},
+        {"op": "tick"},
+        {"op": "advance", "ms": 1},
+        {"op": "tick"},
+        {"op": "respond", "status": 202}
+      ]
+    },
+    {
+      "name": "delivery_relay_502_then_back",
+      "description": "Two 5xx answers from the relay count as unreachable and move back to the main host.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "respond", "timeout": true},
+        {"op": "advance", "ms": 2000},
+        {"op": "tick"},
+        {"op": "respond", "status": 502},
+        {"op": "advance", "ms": 4000},
+        {"op": "tick"},
+        {"op": "respond", "status": 502},
+        {"op": "advance", "ms": 8000},
+        {"op": "tick"},
+        {"op": "respond", "status": 202}
+      ]
+    },
+    {
+      "name": "delivery_relay_answer_resets_unreachable_count",
+      "description": "On the relay, one network error then a 4xx answer: the count resets and the route stays.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "respond", "timeout": true},
+        {"op": "advance", "ms": 2000},
+        {"op": "tick"},
+        {"op": "respond", "error": "down"},
+        {"op": "advance", "ms": 4000},
+        {"op": "tick"},
+        {"op": "respond", "status": 400},
+        {"op": "add_custom_user_id", "source": "player", "id": "p-1"},
+        {"op": "respond", "error": "down"},
+        {"op": "advance", "ms": 2000},
+        {"op": "tick"},
+        {"op": "respond", "status": 202}
+      ]
+    },
+    {
+      "name": "delivery_main_host_5xx_does_not_move",
+      "description": "5xx from the main host is an answer: the route stays.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "respond", "status": 503},
+        {"op": "advance", "ms": 2000},
+        {"op": "tick"},
+        {"op": "respond", "status": 503},
+        {"op": "advance", "ms": 4000},
+        {"op": "tick"},
+        {"op": "respond", "status": 503},
+        {"op": "advance", "ms": 8000},
+        {"op": "tick"},
+        {"op": "respond", "status": 202}
+      ]
+    },
+    {
+      "name": "delivery_custom_domain_has_no_relay",
+      "description": "A custom domain is the only host: timeouts and errors never move the route.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key", "custom_domain": "events.example.com"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "respond", "timeout": true},
+        {"op": "advance", "ms": 2000},
+        {"op": "tick"},
+        {"op": "respond", "error": "down"},
+        {"op": "advance", "ms": 4000},
+        {"op": "tick"},
+        {"op": "respond", "error": "down"},
+        {"op": "advance", "ms": 8000},
+        {"op": "tick"},
+        {"op": "respond", "status": 202}
+      ]
+    },
+    {
+      "name": "delivery_batches_of_ten",
+      "description": "25 queued events are sent as 10, 10 and 5, oldest first.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "repeat", "count": 25, "steps": [{"op": "report_custom_id", "custom_id": "player-{i}"}]},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "respond", "status": 202},
+        {"op": "respond", "status": 202},
+        {"op": "respond", "status": 202}
+      ]
+    },
+    {
+      "name": "delivery_queue_cap_of_100",
+      "description": "105 events: the oldest five are dropped with a warning each.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "repeat", "count": 105, "steps": [{"op": "report_custom_id", "custom_id": "player-{i}"}]},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "repeat", "count": 10, "steps": [{"op": "respond", "status": 202}]},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "delivery_flush_on_pause_ignores_backoff",
+      "description": "Pause sends at once instead of waiting for the backoff; it does nothing while a request is in flight.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "respond", "status": 500},
+        {"op": "pause"},
+        {"op": "pause"},
+        {"op": "respond", "status": 500},
+        {"op": "resume"},
+        {"op": "flush"},
+        {"op": "advance", "ms": 4000},
+        {"op": "flush"},
+        {"op": "respond", "status": 202}
+      ]
+    },
+    {
+      "name": "delivery_process_death_with_request_in_flight",
+      "description": "The process dies with a request in flight: the next cold start resends the same event ids.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "auto_respond": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "relaunch"},
+        {"op": "snapshot_store"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "respond", "status": 202},
+        {"op": "current"},
+        {"op": "respond", "status": 202},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "delivery_unsupported_platform",
+      "description": "With no platform, Initialize warns and events are logged and discarded instead of sent.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "platform": null,
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "delivery_ios_platform",
+      "description": "The ios platform goes into the URL and every event.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "platform": "ios",
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "delivery_query_encoding_of_ids",
+      "description": "App id and user id are trimmed and percent-encoded in the URL; the body keeps them as given.",
+      "initial_store": {"metica_assignment_user_id_v1": " user 1/é "},
+      "steps": [
+        {"op": "initialize", "app_id": " my app+é ", "api_key": "k"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "off_main_thread_calls_are_ignored",
+      "description": "After the session started on the main thread, every state-changing call from another thread is logged and ignored.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "user_id"},
+        {"op": "add_listener", "id": "L0"},
+        {"op": "off_main_thread", "step": {"op": "remove_listener", "id": "L0"}},
+        {"op": "off_main_thread", "step": {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"}},
+        {"op": "off_main_thread", "step": {"op": "set_consent_status", "status": "granted"}},
+        {"op": "off_main_thread", "step": {"op": "add_custom_user_id", "source": "player", "id": "p"}},
+        {"op": "off_main_thread", "step": {"op": "add_custom_user_id", "source": "", "id": "p"}},
+        {"op": "off_main_thread", "step": {"op": "report_custom_id", "custom_id": "p"}},
+        {"op": "off_main_thread", "step": {"op": "set_assignment_mode", "mode": "client_managed"}},
+        {"op": "off_main_thread", "step": {"op": "report_client_assignment", "group": "metica", "provider_user_id": "p"}},
+        {"op": "off_main_thread", "step": {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null}},
+        {"op": "off_main_thread", "step": {"op": "report_ads_init", "stage": "started"}},
+        {"op": "off_main_thread", "step": {"op": "set_debug_override", "group": "metica"}},
+        {"op": "off_main_thread", "step": {"op": "add_listener", "id": "L1"}},
+        {"op": "off_main_thread", "step": {"op": "tick"}},
+        {"op": "off_main_thread", "step": {"op": "pause"}},
+        {"op": "off_main_thread", "step": {"op": "resume"}},
+        {"op": "off_main_thread", "step": {"op": "flush"}},
+        {"op": "off_main_thread", "step": {"op": "user_id"}},
+        {"op": "off_main_thread", "step": {"op": "is_valid_config", "json": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}"}},
+        {"op": "off_main_thread", "step": {"op": "try_get_current"}},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
+      "name": "off_main_thread_tag_and_current_before_and_after_decision",
+      "description": "Before the decision: TagPlacement gives unassigned and Current null, both with an error. After: the decided values.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "user_id"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "off_main_thread", "step": {"op": "tag_placement", "placement": "2XCoins"}},
+        {"op": "off_main_thread", "step": {"op": "current"}},
+        {"op": "off_main_thread", "step": {"op": "try_get_current"}},
+        {"op": "try_get_current"},
+        {"op": "current"},
+        {"op": "off_main_thread", "step": {"op": "tag_placement", "placement": "2XCoins"}},
+        {"op": "off_main_thread", "step": {"op": "tag_placement", "placement": null}},
+        {"op": "off_main_thread", "step": {"op": "current"}},
+        {"op": "off_main_thread", "step": {"op": "try_get_current"}}
+      ]
+    },
+    {
+      "name": "off_main_thread_first_use",
+      "description": "The first use of the library off the main thread starts nothing.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "off_main_thread", "step": {"op": "user_id"}},
+        {"op": "off_main_thread", "step": {"op": "current"}},
+        {"op": "off_main_thread", "step": {"op": "tag_placement", "placement": "x"}},
+        {"op": "user_id"},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "listeners_add_and_remove",
+      "description": "Added listeners get a copy of every event; a removed one gets nothing; a relaunch drops them.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "add_listener", "id": "L1"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "add_listener", "id": "L2"},
+        {"op": "current"},
+        {"op": "remove_listener", "id": "L1"},
+        {"op": "add_custom_user_id", "source": "player", "id": "p-1"},
+        {"op": "remove_listener", "id": "L1"},
+        {"op": "remove_listener", "id": "L9"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "add_custom_user_id", "source": "player", "id": "p-2"}
+      ]
+    },
+    {
+      "name": "is_valid_config",
+      "description": "IsValidConfig gives the same verdict and text as the runtime rules and never changes state.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "is_valid_config", "json": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}"},
+        {"op": "is_valid_config", "json": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":90,\"enabled\":true}"},
+        {"op": "is_valid_config", "json": ""},
+        {"op": "is_valid_config", "json": null},
+        {"op": "is_valid_config", "json": "{"},
+        {"op": "try_get_current"},
+        {"op": "snapshot_store"}
+      ]
+    }
+  ]
+}
