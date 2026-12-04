@@ -121,7 +121,7 @@ Game-supplied ids are sent as given whatever `consent_status` is, so games must 
 
 ```json
 {"eventType":"upliftCustomIdMapping","eventId":"<uuid>","appId":"<appId>","eventTime":1792144800000,
- "userId":"<ABAssignment.userId>","platform":"ios",
+ "userId":"<ABAssignment.userId>","platform":"ios","appVersion":"1.0.36",
  "customPayload":{"assignment_user_id":"<ABAssignment.userId>","custom_id":"player-42","custom_id_source":"login",
   "session_id":"<session>","activity_date_utc":"2026-10-16","consent_status":"unknown"}}
 ```
@@ -170,7 +170,7 @@ Until the game calls `reportClientAssignment(group:providerUserId:experimentId:)
 
 ```json
 {"eventType":"upliftAssignment","eventId":"<uuid>","appId":"<appId>","eventTime":1792144800000,
- "userId":"<ABAssignment.userId>","platform":"ios",
+ "userId":"<ABAssignment.userId>","platform":"ios","appVersion":"1.0.36",
  "customPayload":{"experiment_id":"","group":"metica","metica_route":true,"provider_user_id":"<id the ad stack used>",
   "assignment_user_id":"<ABAssignment.userId>","config_source":"client_managed","session_id":"<session>",
   "activity_date_utc":"2026-10-16","consent_status":"unknown"}}
@@ -319,9 +319,15 @@ Each event has exactly these fields, and nothing else:
 | `eventTime` | Unix epoch milliseconds when the event was logged |
 | `userId` | `ABAssignment.userId`, a random id generated on first launch |
 | `platform` | `ios` |
+| `appVersion` | The app's `CFBundleShortVersionString` (not `CFBundleVersion`, the build number); left out when unknown |
 | `customPayload` | The event's fields from the table above, plus `consent_status` |
 
-No app, library or SDK version, no device fields (model, manufacturer, OS version or build, phone/tablet, memory, locale, time zone, country) and no advertising or vendor id (IDFA, IDFV).
+`appVersion` is read once at session start from the main bundle and stored with each queued event (`app_version` in `metica_assignment_queue_v1`), so an event keeps the version of the build that logged it, even when a later build sends it.
+It is left out when the key is missing or empty, and cut at 200 UTF-16 code units like a payload string.
+The Metica SDK sends the same field on its own events; it fills the `appversion` column of the `uplift_assignment`, `uplift_config_fetch` and `uplift_ads_init` tables, so those events can be split by build.
+Listeners added with `addEventListener(_:)` do not get it.
+
+No library or SDK version, no build number, no device fields (model, manufacturer, OS version or build, phone/tablet, memory, locale, time zone, country) and no advertising or vendor id (IDFA, IDFV).
 Their columns stay null.
 
 ### Forwarding to your own analytics

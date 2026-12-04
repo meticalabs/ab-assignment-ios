@@ -5,7 +5,15 @@ struct QueuedEvent: Equatable {
     let eventId: String
     let eventTimeMs: Int64
     let userId: String
+    /// The app version when the event was logged; nil when unknown, and then not sent.
+    let appVersion: String?
     let payload: JSONObject
+}
+
+struct EventIdentity {
+    let eventId: String
+    let eventTimeMs: Int64
+    let userId: String
 }
 
 @MainActor
@@ -15,9 +23,12 @@ final class EventQueue {
 
     private static let nameField = "name"
     private static let payloadField = "payload"
+    // Absent in queues stored by Unity 0.1.0; such events get them on load.
     private static let idField = "id"
     private static let timeField = "time"
     private static let userField = "user"
+    // Absent in queues stored by Unity 2.2.1 and earlier; such events are sent without an app version.
+    private static let appVersionField = "app_version"
 
     private let store: KeyValueStore
     private var events: [QueuedEvent] = []
@@ -28,7 +39,9 @@ final class EventQueue {
 
     var count: Int { events.count }
 
-    func load() throws {
+    /// Loads events left over from earlier sessions. An event stored by Unity 0.1.0 has only a name and payload: it
+    /// gets `newIdentity()`. The device fields stored by Unity 1.0.0 ("env") are ignored.
+    func load(newIdentity: () -> EventIdentity) throws {
         events.removeAll()
         let stored = try store.string(forKey: Self.storeKey)
         guard let stored, !stored.isEmpty else {
@@ -45,12 +58,35 @@ final class EventQueue {
             store.delete(forKey: Self.storeKey)
             return
         }
+        var completed = false
         for item in items {
-            guard let event = try Self.event(from: item) else {
+            guard case .object(let entry) = item, case .string(let name) = entry[Self.nameField],
+                case .object(let fields) = entry[Self.payloadField]
+            else {
                 AssignmentLog.warning("Dropped an unreadable stored event.")
                 continue
             }
-            events.append(event)
+            var payload = try Self.normalizedNumbers(fields)
+            let identity: EventIdentity
+            if let stored = try Self.storedIdentity(entry) {
+                identity = stored
+            } else {
+                identity = newIdentity()
+                // 0.1.0 cut errors at 256 characters; ingestion would accept a longer string and drop it later.
+                Self.capStrings(&payload)
+                completed = true
+            }
+            var appVersion: String?
+            if case .string(let stored) = entry[Self.appVersionField] {
+                appVersion = stored
+            }
+            events.append(
+                QueuedEvent(
+                    name: name, eventId: identity.eventId, eventTimeMs: identity.eventTimeMs, userId: identity.userId,
+                    appVersion: appVersion, payload: payload))
+        }
+        if completed {
+            persist()
         }
     }
 
@@ -90,19 +126,21 @@ final class EventQueue {
         return stored
     }
 
-    private static func event(from item: JSONValue) throws -> QueuedEvent? {
-        guard case .object(let entry) = item, case .string(let name) = entry[nameField],
-            case .object(let fields) = entry[payloadField]
-        else {
-            return nil
-        }
-        let payload = try normalizedNumbers(fields)
+    private static func storedIdentity(_ entry: JSONObject) throws -> EventIdentity? {
         guard case .string(let eventId) = entry[idField], case .number(let time) = entry[timeField],
             case .integer(let eventTimeMs) = try time.toLongOrDouble(), case .string(let userId) = entry[userField]
         else {
             return nil
         }
-        return QueuedEvent(name: name, eventId: eventId, eventTimeMs: eventTimeMs, userId: userId, payload: payload)
+        return EventIdentity(eventId: eventId, eventTimeMs: eventTimeMs, userId: userId)
+    }
+
+    private static func capStrings(_ payload: inout JSONObject) {
+        for (key, value) in payload.entries {
+            if case .string(let text) = value {
+                payload.set(.string(EventValidation.cap(text)), forKey: key)
+            }
+        }
     }
 
     private static func normalizedNumbers(_ fields: JSONObject) throws -> JSONObject {
@@ -125,6 +163,7 @@ final class EventQueue {
                 Self.idField: .string(event.eventId),
                 Self.timeField: .number(JSONNumber(event.eventTimeMs)),
                 Self.userField: .string(event.userId),
+                Self.appVersionField: event.appVersion.map { .string($0) } ?? .null,
             ])
         }
         store.set(JSON.write(.array(items)), forKey: Self.storeKey)

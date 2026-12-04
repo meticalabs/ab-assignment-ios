@@ -628,11 +628,12 @@ Each event has exactly these fields:
 | `eventTime` | When the event was logged, Unix epoch milliseconds |
 | `userId` | The random id the library generates on first launch (`ABAssignment.userId`). It is not derived from any device or advertising id. |
 | `platform` | `ios` |
+| `appVersion` | Your app's version (`CFBundleShortVersionString`, not the build number). Left out when the app has none. |
 | `customPayload` | The event's own fields (experiment id, group, route, config source, fetch and ads-init outcome, session id, UTC date; full list in the [technical reference](REFERENCE.md#events)) and `consent_status`. `custom_user_ids`, `custom_id` and `provider_user_id` hold only ids your game passes to `addCustomUserId`, `reportCustomId` and `reportClientAssignment`. `assignment_user_id` repeats `ABAssignment.userId` in `upliftCustomIdMapping` and in client-managed `upliftAssignment`. |
 
 The request URL repeats `appId`, `userId` and `platform` as query parameters.
 
-Nothing else is sent: no app or library version, no device model, manufacturer, OS version, memory, locale, time zone or country, and no advertising or vendor id (IDFA, IDFV).
+Nothing else is sent: no library version, no build number, no device model, manufacturer, OS version, memory, locale, time zone or country, and no advertising or vendor id (IDFA, IDFV).
 The library never reads those ids; an id your game passes in is sent as given.
 As with any HTTP request, Metica's servers see the device's IP address.
 
@@ -656,6 +657,9 @@ Other deliberate differences:
   Swift's debug-only behaviour (`setDebugOverride`, request body logging) is active in `DEBUG` builds; Unity's in the Editor and development builds.
 - **Platform.**
   Swift always sends with `platform` `ios`, from devices and simulators.
+- **App version.**
+  Swift reads `CFBundleShortVersionString` from the main bundle where Unity reads `Application.version`.
+  The read cannot fail in Swift, so Unity's `Could not read the app version; events are sent without it` error log does not exist; a missing or empty value is left out the same way.
 
 | Unity | Swift | Difference |
 |---|---|---|

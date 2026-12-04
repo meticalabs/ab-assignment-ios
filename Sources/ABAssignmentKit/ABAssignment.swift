@@ -22,7 +22,8 @@ public enum ABAssignment {
         }
         let engine = AssignmentEngine(
             store: UserDefaultsStore(), clock: SystemClock(), transport: URLSessionIngestTransport(), platform: "ios",
-            jitter: { 0.5 + 0.5 * Double.random(in: 0..<1) }, decided: decided, makeDriver: AssignmentDriver.driving)
+            readAppVersion: { appVersion(of: .main) }, jitter: { 0.5 + 0.5 * Double.random(in: 0..<1) },
+            decided: decided, makeDriver: AssignmentDriver.driving)
         sharedEngine = engine
         return engine
     }
@@ -172,11 +173,17 @@ public enum ABAssignment {
     }
 
     @MainActor static func resetForTests(
-        store: KeyValueStore, clock: AssignmentClock, transport: IngestTransport, platform: String?
+        store: KeyValueStore, clock: AssignmentClock, transport: IngestTransport, platform: String?,
+        appVersion: String?
     ) {
         sharedEngine = AssignmentEngine(
-            store: store, clock: clock, transport: transport, platform: platform, jitter: { 1.0 }, decided: decided,
-            makeDriver: { _ in nil })
+            store: store, clock: clock, transport: transport, platform: platform, readAppVersion: { appVersion },
+            jitter: { 1.0 }, decided: decided, makeDriver: { _ in nil })
+    }
+
+    /// CFBundleShortVersionString, as the Metica SDK reads it (Unity: Application.version).
+    static func appVersion(of bundle: Bundle) -> String? {
+        bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
     }
 
     private nonisolated static func groupLabelForTagging() -> String {

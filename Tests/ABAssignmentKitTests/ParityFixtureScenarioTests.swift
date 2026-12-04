@@ -79,7 +79,7 @@ extension SharedEngineSuite {
                 "Scenario replay: \(passed)/\(replayed) scenarios passed, \(stepsCompared) steps compared, "
                     + "\(excludedByOp.values.reduce(0, +)) off_main_thread steps excluded (\(excluded.joined(separator: ", ")))"
             )
-            #expect(replayed == 93)
+            #expect(replayed == 99)
         }
 
         @Test func exclusionTableNamesOnlyOffMainThreadOpsOfTheFixture() throws {
@@ -126,7 +126,8 @@ extension SharedEngineSuite {
                 let store = FakeStore()
                 store.values[AssignmentEngine.userIdKey] = "user-0"
                 ABAssignment.resetForTests(
-                    store: store, clock: FakeClock(utc: Harness.start), transport: FakeTransport(), platform: "android")
+                    store: store, clock: FakeClock(utc: Harness.start), transport: FakeTransport(), platform: "android",
+                    appVersion: Harness.version)
                 if let config = configs[label] {
                     ABAssignment.reportRemoteConfig(.success, value: config, error: nil)
                 }
@@ -151,7 +152,7 @@ extension SharedEngineSuite {
                 logs.install()
                 ABAssignment.resetForTests(
                     store: FakeStore(), clock: FakeClock(utc: Harness.start), transport: FakeTransport(),
-                    platform: "android")
+                    platform: "android", appVersion: Harness.version)
                 let sink = ListenerCapture()
                 ABAssignment.addEventListener { [sink] name, payload in sink.record(name, payload) }
                 ABAssignment.reportCustomId(input)
@@ -193,7 +194,8 @@ extension SharedEngineSuite {
                 let event = QueuedEvent(
                     name: try #require(entry["name"]?.string), eventId: try #require(entry["event_id"]?.string),
                     eventTimeMs: try #require(entry["event_time_ms"]?.int64),
-                    userId: try #require(entry["user_id"]?.string), payload: payload)
+                    userId: try #require(entry["user_id"]?.string), appVersion: entry["app_version"]?.string,
+                    payload: payload)
                 let appId = try #require(entry["app_id"]?.string)
                 let platform = entry["platform"]?.string
                 let consent = try #require(entry["consent_status"]?.string)
@@ -206,14 +208,14 @@ extension SharedEngineSuite {
                 #expect(TextRules.ordinalEquals(stored, try #require(entry["stored_queue"]?.string)), "entry \(index)")
 
                 let reloaded = EventQueue(store: store)
-                try reloaded.load()
+                try reloaded.load(newIdentity: { preconditionFailure("the stored event has its identity") })
                 let afterQueue = IngestSender.buildBody(
                     reloaded.peekBatch(max: 10), appId: appId, platform: platform, consentStatus: consent)
                 #expect(
                     TextRules.ordinalEquals(afterQueue, try #require(entry["body_after_queue"]?.string)),
                     "entry \(index) body after queue")
             }
-            #expect(entries.count == 8)
+            #expect(entries.count == 10)
         }
 
         private static func typedValue(_ field: JSONValue) throws -> JSONValue {
@@ -256,6 +258,7 @@ final class ScenarioReplay {
     private let clock: FakeClock
     private let transport = FakeTransport()
     private let platform: String?
+    private var appVersion: String?
     private let logs = LogCapture()
     private var placeholders = PlaceholderMap()
     private var events: [(name: String, payload: EventPayload, extraListeners: [String])] = []
@@ -269,6 +272,7 @@ final class ScenarioReplay {
         self.scenario = scenario
         clock = FakeClock(utc: scenario["start_utc"]?.string ?? "")
         platform = scenario["platform"]?.string
+        appVersion = scenario["app_version"]?.string
         for entry in scenario["initial_store"]?.objectValue?.entries ?? [] {
             store.values[entry.key] = entry.value.string
         }
@@ -324,7 +328,8 @@ final class ScenarioReplay {
     }
 
     private func startProcess() {
-        ABAssignment.resetForTests(store: store, clock: clock, transport: transport, platform: platform)
+        ABAssignment.resetForTests(
+            store: store, clock: clock, transport: transport, platform: platform, appVersion: appVersion)
         listeners.removeAll()
         _ = ABAssignment.engine.addListener { [unowned self] name, payload in
             events.append((name: name, payload: payload, extraListeners: []))
@@ -392,6 +397,8 @@ final class ScenarioReplay {
             try respond(step)
         case "set_auto_respond":
             transport.autoStatus = step["status"]?.int64.map(Int.init)
+        case "set_app_version":
+            appVersion = step["version"]?.string
         case "relaunch":
             for request in transport.pending {
                 request.drop()

@@ -11,7 +11,8 @@ extension SharedEngineSuite {
 
         private func launch(_ h: Harness, _ defaults: UserDefaults) {
             ABAssignment.resetForTests(
-                store: UserDefaultsStore(defaults: defaults), clock: h.clock, transport: h.transport, platform: "ios")
+                store: UserDefaultsStore(defaults: defaults), clock: h.clock, transport: h.transport, platform: "ios",
+                appVersion: H.version)
             h.subscribeSink()
             ABAssignment.initialize(ABAssignment.Options(appId: H.appId, apiKey: H.apiKey))
         }

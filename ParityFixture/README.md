@@ -75,7 +75,9 @@ Every object carries its inputs and the Unity result.
 | `json_roundtrip` | `Json.TryParse`, then `Json.Write` | `text`, `ok`, `written` (null when not ok), `error` (null when ok). |
 | `request_body` | `MeticaIngestEventSender.BuildBody` for one event | See below. |
 
-`request_body` objects hold `name`, `event_id`, `event_time_ms`, `user_id`, `app_id`, `platform`, `consent_status` and `fields`.
+`request_body` objects hold `name`, `event_id`, `event_time_ms`, `user_id`, `app_id`, `platform`, `app_version`, `consent_status` and `fields`.
+`app_version` is the event's app version; null leaves `appVersion` out of the body.
+The input file gives one `app_version` for the section, and a payload may override it with its own.
 `fields` is the payload in insertion order: `{"key", "type", "value"}` with `type` one of `string`, `bool`, `long`, `double`, `null`.
 For `long` and `double` the value is given as text and parsed with .NET `long.Parse` and `double.Parse`, so its exact value does not depend on a JSON reader.
 `body` is `BuildBody` on the payload as given.
@@ -97,6 +99,7 @@ Each one runs against a fresh engine over a fake store, a fake clock and a fake 
 | `description` | What the scenario shows. |
 | `requires_debug_build` | `true` when the scenario stores or sets the debug override. Unity generates with `UNITY_EDITOR` defined, so the override is active; replay these only in a debug build. |
 | `platform` | `"android"`, `"ios"` or null; passed to the engine. Null means events are logged and discarded instead of sent. |
+| `app_version` | The app version the first process reads (Unity `Application.version`, iOS `CFBundleShortVersionString`, Android `versionName`), or null. Null or empty means unknown, so `appVersion` is left out of the events. |
 | `start_utc` | Initial UTC wall clock, `yyyy-MM-ddTHH:mm:ssZ`. The monotonic clock starts at 0. |
 | `initial_store` | Key to string value, written to the store before the first engine starts. |
 | `initial_fail_key` | A store key whose read throws, or null. See storage failure below. |
@@ -104,7 +107,7 @@ Each one runs against a fresh engine over a fake store, a fake clock and a fake 
 | `steps` | The recorded steps, in order. |
 | `final_store` | The whole store after the last step, keys in ordinal order. |
 
-The input file may leave out `platform` (default `"android"`), `start_utc` (default `2026-10-16T10:00:00Z`), `initial_store` (empty), `initial_fail_key` (null), `auto_respond` (default `202`) and `requires_debug_build` (false).
+The input file may leave out `platform` (default `"android"`), `app_version` (default `"1.0.36"`), `start_utc` (default `2026-10-16T10:00:00Z`), `initial_store` (empty), `initial_fail_key` (null), `auto_respond` (default `202`) and `requires_debug_build` (false).
 The output always states every value.
 
 ### Fakes
@@ -117,7 +120,7 @@ With `auto_respond` set it answers synchronously, inside the post call, before t
 Otherwise the request stays pending; pending requests are answered oldest first by `respond`.
 Backoff jitter is fixed at 1.0.
 
-A process is the package's `ABAssignment.ResetForTests(store, clock, transport, platform)`, followed by recording the current thread as the main thread, as the player does before the first scene loads.
+A process is the package's `ABAssignment.ResetForTests(store, clock, transport, platform, appVersion)`, followed by recording the current thread as the main thread, as the player does before the first scene loads.
 The generator then subscribes its own recorder to `EventLogged` (it is always the first listener).
 The session itself starts at the first call that starts it in the Unity code (for example `user_id`, `current`, `report_remote_config`, a valid `initialize`), not at process start.
 `fetch_latency_ms` and the 10 s fetch timeout count from that moment.
@@ -170,9 +173,10 @@ Fields not given are null.
 | `flush` | | `ABAssignment.FlushEvents()` | null |
 | `respond` | exactly one of `status` (HTTP status), `timeout: true`, `error` (network error text) | completes the oldest pending request | null |
 | `set_auto_respond` | `status` or null | changes `auto_respond` from now on | null |
-| `relaunch` | | process death and the next cold start: a new process over the same store and clock; pending requests are dropped and never answered; added listeners are gone | null |
+| `set_app_version` | `version` (string or null) | changes the app version that the next process reads, as an app update does; the running process keeps the one it read | null |
+| `relaunch` | | process death and the next cold start: a new process over the same store and clock, reading the current app version; pending requests are dropped and never answered; added listeners are gone | null |
 | `snapshot_store` | | reads the store | the whole store, keys in ordinal order |
-| `off_main_thread` | `step`: one op object | runs the inner op on a new thread and joins it; `advance`, `respond`, `set_auto_respond`, `relaunch`, `snapshot_store` and `off_main_thread` are not allowed inside | the inner op's result |
+| `off_main_thread` | `step`: one op object | runs the inner op on a new thread and joins it; `advance`, `respond`, `set_auto_respond`, `set_app_version`, `relaunch`, `snapshot_store` and `off_main_thread` are not allowed inside | the inner op's result |
 
 The assignment object holds every public `AssignmentResult` field: `group`, `label`, `run_metica`, `enabled`, `experiment_id`, `metica_percentage_basis_points`, `bucket`, `user_id`, `session_id`, `config_source`, `is_new_assignment`.
 
@@ -197,7 +201,7 @@ Scenarios that check buckets and groups seed the user id in `initial_store`, so 
 
 1. Start from an empty fake store with `initial_store` written to it and reads of `initial_fail_key` failing.
 2. Start the clock at `start_utc` with the monotonic counter at 0, and the transport with `auto_respond`.
-3. Start a process (the port's equivalent of `ResetForTests` with this store, clock, transport and `platform`, jitter 1.0) and subscribe a recording listener.
+3. Start a process (the port's equivalent of `ResetForTests` with this store, clock, transport, `platform` and `app_version`, jitter 1.0) and subscribe a recording listener.
 4. Run each step, then compare `result`, `events`, `requests` and `logs`, resolving placeholders as above.
 5. After the last step, compare the store with `final_store`.
 

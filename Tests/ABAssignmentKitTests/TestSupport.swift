@@ -193,6 +193,7 @@ final class Harness {
     static let start = "2026-10-16T10:00:00Z"
     static let appId = "testApp"
     static let apiKey = "test-api-key"
+    static let version = "1.0.36"
     static let prodEvents = "https://api-global-gateway.prod-eu.metica.com/ingest/v1/events"
     static let relayEvents = "https://relay.prod-eu.metica.com/ingest/v1/events"
 
@@ -201,6 +202,7 @@ final class Harness {
     let sink = ListenerCapture()
     let transport = FakeTransport()
     var platform: String? = "android"
+    var appVersion: String? = version
     let logs = LogCapture()
 
     init() {
@@ -225,7 +227,8 @@ final class Harness {
 
     /// A new process over the same storage, not initialized and without the listener.
     func newBareProcess() {
-        ABAssignment.resetForTests(store: store, clock: clock, transport: transport, platform: platform)
+        ABAssignment.resetForTests(
+            store: store, clock: clock, transport: transport, platform: platform, appVersion: appVersion)
     }
 
     /// A new process over the same storage, initialized with the listener subscribed. Nothing is decided yet.

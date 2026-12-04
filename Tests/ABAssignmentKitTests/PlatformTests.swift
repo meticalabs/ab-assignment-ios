@@ -37,6 +37,28 @@ func withDefaultsSuite<Result>(_ body: (UserDefaults) throws -> Result) throws -
     }
 }
 
+/// The app version the production engine reads.
+@Suite struct AppVersionTests {
+    private static func bundle(infoPlist: [String: String]) throws -> Bundle {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            UUID().uuidString + ".bundle", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let data = try PropertyListSerialization.data(fromPropertyList: infoPlist, format: .xml, options: 0)
+        try data.write(to: directory.appendingPathComponent("Info.plist"))
+        return try #require(Bundle(url: directory))
+    }
+
+    @Test func readsTheShortVersionStringNotTheBuildNumber() throws {
+        let bundle = try Self.bundle(infoPlist: ["CFBundleShortVersionString": "3.4.5", "CFBundleVersion": "678"])
+        #expect(ABAssignment.appVersion(of: bundle) == "3.4.5")
+    }
+
+    @Test func isNilWithoutAShortVersionString() throws {
+        let bundle = try Self.bundle(infoPlist: ["CFBundleVersion": "678"])
+        #expect(ABAssignment.appVersion(of: bundle) == nil)
+    }
+}
+
 final class StubURLProtocol: URLProtocol {
     enum Outcome: Sendable {
         case status(Int)
