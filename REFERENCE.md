@@ -45,7 +45,11 @@ Swift has no load-time hook, so the session (user id, event queue, fetch timer) 
 Call `initialize` first thing at launch.
 `fetch_latency_ms` and the 10 s fetch timeout count from the start of the session.
 The group is decided the first time the game needs it (reading `current`, `tagPlacement` or `reportAdsInit`).
-A repeating main-queue timer then checks the deadlines and the UTC day every 250 ms and when the app becomes active, and sends queued events to Metica.
+A repeating main-queue timer then checks the deadlines and the UTC day every 250 ms while the app is active, and sends queued events to Metica.
+The day check and a send also run when the app becomes active.
+A session that starts in a background launch (a silent push, a background refresh) does not tick until the app is active, so it sends no fetch timeout from the background.
+If the app becomes active later in the same process, the deadlines still count from the start of the session.
+Events the game's own code causes in the background are queued and sent as in any session.
 
 Firebase Remote Config mapping (the game owns this; the library has no Firebase dependency):
 
@@ -98,7 +102,7 @@ Every event also carries `consent_status` (`unknown`, `granted`, `denied`), the 
 | `upliftAdsInit` | when the game reports a terminal stage; `pending_timeout` 30 s after `.started` without one, then at most one more; after `skipped_low_memory`, one later `.started` plus its outcome (or `pending_timeout`) is sent as a second row, once per session | `session_id`, `experiment_id`, `group`, `network`, `outcome` (`success`, `failed`, `pending_timeout`, `skipped_low_memory`), `elapsed_ms`, `activity_date_utc`, `metica_internal_group` and `forced_holdout` (success only, when given), `error` (failed only) |
 | `upliftCustomIdMapping` | when the game calls `reportCustomId`, once per distinct pair per session | `assignment_user_id`, `custom_id`, `custom_id_source` (when given), `session_id`, `activity_date_utc` |
 
-Deadlines are checked by the library's timer every 250 ms, so they fire only while the app runs.
+Deadlines are checked by the library's timer every 250 ms, so they fire only while the app is active.
 
 ### Ids
 
@@ -277,6 +281,7 @@ It carries only the fields the uplift analysis needs:
 - One request at a time, oldest events first.
   An event leaves the persisted queue (`metica_assignment_queue_v1`, at most 100 events, oldest dropped first) only when ingestion answers 2xx, or a 4xx other than 408 and 429; a 401/403 (wrong key) or other 4xx is logged as an error and the batch is dropped, as the SDK does.
   Network errors, timeouts (20 s), 408, 429 and 5xx keep the batch (logged at Info) and retry after `2^n` seconds with 50 to 100 % jitter, at most 5 minutes.
+  Retries run from the timer, so only while the app is active.
   The queue is also sent when the app is about to become inactive (it goes to the background or loses focus).
 - If the app is killed while a request is in flight, the batch is sent again on the next start with the same `eventId`s.
 - Metica production only: after two sends in a row without an HTTP answer, or one timeout, requests move to `https://relay.prod-eu.metica.com`, as in the SDK.
