@@ -155,6 +155,11 @@ In the snippets, `meticaAppId`, `meticaApiKey`, `maxSdkKey` and the ad unit ids 
 
 The library's session (user id, event queue, fetch timer) starts at the first call to `initialize`, `userId`, `current`, `tagPlacement` (on the main thread), `reportRemoteConfig`, `reportAdsInit`, `setConsentStatus`, `addCustomUserId`, `reportCustomId` or `reportClientAssignment`.
 The 10-second timeout for the Firebase fetch counts from then.
+The library's timer runs only while the app is active.
+iOS can also launch your app in the background (a silent push, a background refresh).
+Your launch code runs then too, so a session starts, but the library sends no fetch timeout while the app stays in the background.
+If the player opens the app later in the same process, the 10 seconds still count from the start of the session.
+Events your own code causes in the background (`reportRemoteConfig`, `reportAdsInit`, reading `current`) are sent as in any session.
 Make `initialize` the first thing your app does at launch:
 
 ```swift
@@ -637,6 +642,12 @@ Nothing else is sent: no library version, no build number, no device model, manu
 The library never reads those ids; an id your game passes in is sent as given.
 As with any HTTP request, Metica's servers see the device's IP address.
 
+**App Store privacy.**
+The library ships a privacy manifest (`PrivacyInfo.xcprivacy`), which Xcode adds to your app's privacy report.
+It declares one collected data type: User ID (`NSPrivacyCollectedDataTypeUserID`), linked to the user, not used for tracking, purpose Analytics.
+It also declares the library's use of `UserDefaults` (reason `CA92.1`).
+Use the same answers for this library in your app's privacy details in App Store Connect.
+
 ## Unity API mapping
 
 Every public member of the Unity library and its Swift counterpart.
@@ -652,7 +663,8 @@ Other deliberate differences:
   Swift has no load-time hook, so the session starts at the first of the calls listed in [3.1](#31-app-start).
 - **Timer.**
   Unity checks deadlines and the UTC day every frame.
-  Swift uses a main-queue timer every 250 ms, plus the `UIApplication` notifications when the app resigns or becomes active.
+  Swift uses a main-queue timer every 250 ms while the app is active, plus the `UIApplication` notifications when the app resigns or becomes active.
+  A Unity player does not run in a background launch; a Swift session can start there, but the timer waits until the app is active.
 - **Debug builds.**
   Swift's debug-only behaviour (`setDebugOverride`, request body logging) is active in `DEBUG` builds; Unity's in the Editor and development builds.
 - **Platform.**

@@ -198,37 +198,71 @@ struct AssignmentDriverTests {
         var resumed = 0
     }
 
-    private func makeDriver(_ counts: Counts) -> AssignmentDriver {
+    private func makeDriver(_ counts: Counts, isActive: Bool, _ center: NotificationCenter = NotificationCenter())
+        -> AssignmentDriver
+    {
         AssignmentDriver(
-            onTick: { counts.ticks += 1 }, onPaused: { counts.paused += 1 }, onResumed: { counts.resumed += 1 })
+            isActive: isActive, notificationCenter: center, onTick: { counts.ticks += 1 },
+            onPaused: { counts.paused += 1 }, onResumed: { counts.resumed += 1 })
+    }
+
+    private func waitForTicks(_ counts: Counts, atLeast ticks: Int) async throws {
+        let start = DispatchTime.now().uptimeNanoseconds
+        while counts.ticks < ticks, DispatchTime.now().uptimeNanoseconds - start < 30_000_000_000 {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
     }
 
     @Test func lifecycleNotificationsCallPausedAndResumed() {
         let counts = Counts()
-        let driver = makeDriver(counts)
-        NotificationCenter.default.post(name: UIApplication.willResignActiveNotification, object: nil)
+        let center = NotificationCenter()
+        let driver = makeDriver(counts, isActive: true, center)
+        center.post(name: UIApplication.willResignActiveNotification, object: nil)
         #expect((counts.paused, counts.resumed) == (1, 0))
-        NotificationCenter.default.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
         #expect((counts.paused, counts.resumed) == (1, 1))
         withExtendedLifetime(driver) {}
     }
 
     @Test func timerTicksOnTheMainThread() async throws {
         let counts = Counts()
-        let driver = makeDriver(counts)
+        let driver = makeDriver(counts, isActive: true)
         let start = DispatchTime.now().uptimeNanoseconds
-        while counts.ticks < 3, DispatchTime.now().uptimeNanoseconds - start < 5_000_000_000 {
-            try await Task.sleep(nanoseconds: 50_000_000)
-        }
+        try await waitForTicks(counts, atLeast: 3)
         let elapsedNanoseconds = DispatchTime.now().uptimeNanoseconds - start
         #expect(counts.ticks >= 3)
         #expect(elapsedNanoseconds >= 700_000_000, "3 ticks of 250 ms minus 50 ms leeway")
         withExtendedLifetime(driver) {}
     }
 
+    @Test func aDriverStartedInTheBackgroundTicksOnlyOnceTheAppIsActive() async throws {
+        let counts = Counts()
+        let center = NotificationCenter()
+        let driver = makeDriver(counts, isActive: false, center)
+        try await Task.sleep(nanoseconds: 600_000_000)
+        #expect(counts.ticks == 0)
+        center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        try await waitForTicks(counts, atLeast: 1)
+        #expect(counts.ticks >= 1)
+        withExtendedLifetime(driver) {}
+    }
+
+    @Test func tickingStopsWhileTheAppIsNotActive() async throws {
+        let counts = Counts()
+        let center = NotificationCenter()
+        let driver = makeDriver(counts, isActive: true, center)
+        try await waitForTicks(counts, atLeast: 1)
+        center.post(name: UIApplication.willResignActiveNotification, object: nil)
+        let ticksWhenResigned = counts.ticks
+        try await Task.sleep(nanoseconds: 600_000_000)
+        #expect(ticksWhenResigned >= 1)
+        #expect(counts.ticks == ticksWhenResigned)
+        withExtendedLifetime(driver) {}
+    }
+
     @Test func aReleasedDriverStopsTicking() async throws {
         let counts = Counts()
-        _ = makeDriver(counts)
+        _ = makeDriver(counts, isActive: true)
         try await Task.sleep(nanoseconds: 600_000_000)
         #expect(counts.ticks == 0)
     }
