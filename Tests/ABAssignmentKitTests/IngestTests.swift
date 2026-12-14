@@ -125,6 +125,36 @@ extension SharedEngineSuite {
             #expect(h.warnings.contains { $0.contains("cleartext http") }, "http is warned about")
         }
 
+        // Unity: IngestTests.ASameAppDomainChangeSendsTheQueuedEventsToTheNewHost
+        @Test func aSameAppDomainChangeSendsTheQueuedEventsToTheNewHost() throws {
+            let h = Harness()
+            h.transport.autoStatus = nil
+            h.newBareProcess()
+            ABAssignment.initialize(
+                try ABAssignment.Options(appId: H.appId, apiKey: H.apiKey, customDomain: "events.example.com"))
+            ABAssignment.reportRemoteConfig(.fetchFailed, value: nil, error: "offline")
+            let eventId = try #require(h.transport.last.events[0]["eventId"]?.string)
+            #expect(h.transport.last.url.hasPrefix("https://events.example.com/ingest/v1/events?appId=testApp&"))
+            h.transport.last.fail()
+
+            h.transport.requests.removeAll()
+            h.newBareProcess()
+            ABAssignment.initialize(
+                try ABAssignment.Options(appId: H.appId, apiKey: H.apiKey, customDomain: "http://localhost:8080"))
+            #expect(h.transport.last.url.hasPrefix("http://localhost:8080/ingest/v1/events?appId=testApp&"))
+            #expect(h.transport.last.events[0]["eventId"]?.string == eventId, "the same event, on the new host")
+            h.transport.last.fail()
+
+            h.transport.autoStatus = 202
+            h.transport.requests.removeAll()
+            h.newBareProcess()
+            ABAssignment.initialize(ABAssignment.Options(appId: H.appId, apiKey: H.apiKey))
+            #expect(h.transport.requests[0].url.hasPrefix(H.prodEvents + "?appId=testApp&"))
+            #expect(h.transport.requests[0].events[0]["eventId"]?.string == eventId)
+            #expect(h.storedQueue().isEmpty)
+            #expect(h.errors.isEmpty)
+        }
+
         @Test func invalidCustomDomainThrowsAndSendsNothingAndACorrectedCallWorks() throws {
             let h = Harness()
             h.newBareProcess()
