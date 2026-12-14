@@ -436,6 +436,31 @@ extension SharedEngineSuite {
             #expect(h.storedQueue().isEmpty)
         }
 
+        // Unity: IngestTests.AFailedQueueReadKeepsTheStoredEventsForTheNextSession. UserDefaults reads cannot throw, so
+        // on iOS only a store that throws reaches this path.
+        @Test func aFailedQueueReadKeepsTheStoredEventsForTheNextSession() throws {
+            let h = Harness()
+            h.transport.autoStatus = 503
+            h.startSessionCached(H.configA())
+            let storedEventId = try #require(h.transport.last.events[0]["eventId"]?.string)
+            let stored = h.store.values[EventQueue.storeKey]
+
+            h.transport.autoStatus = 202
+            h.transport.requests.removeAll()
+            h.store.failKey = EventQueue.storeKey
+            h.startSession()
+            #expect(h.errors.contains { $0.contains("Loading the stored event queue failed") })
+            #expect(h.transport.requests.count == 1, "this session's event is still sent")
+            #expect(h.transport.last.events[0]["eventId"]?.string != storedEventId)
+            #expect(h.store.values[EventQueue.storeKey] == stored, "the stored queue is not overwritten")
+
+            h.store.failKey = nil
+            h.transport.requests.removeAll()
+            h.newProcess()
+            #expect(h.transport.allEvents.contains { $0["eventId"]?.string == storedEventId })
+            #expect(h.storedQueue().isEmpty)
+        }
+
         @Test func queueStoredByTheOldVersionIsSent() throws {
             let h = Harness()
             h.store.values[EventQueue.storeKey] =

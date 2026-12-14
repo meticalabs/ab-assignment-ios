@@ -120,7 +120,9 @@ final class AssignmentEngine {
         do {
             try queue.load(newIdentity: newEventIdentity)
         } catch {
-            AssignmentLog.error("Loading the stored event queue failed: " + Self.errorText(error))
+            AssignmentLog.error(
+                "Loading the stored event queue failed; it is kept for the next session, and this session's events are "
+                    + "sent but not stored: " + Self.errorText(error))
         }
         driver = makeDriver(self)
     }

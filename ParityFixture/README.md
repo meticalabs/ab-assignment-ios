@@ -191,7 +191,7 @@ Values the package draws at random are replaced with stable placeholders, number
 |---|---|
 | `<user-N>` | A generated user id (`Guid.ToString("N")`), seen when the package writes `metica_assignment_user_id_v1`. |
 | `<session-N>` | A session id (`Guid.ToString("N")`), one per process that started a session. |
-| `<event-N>` | An event id (`Guid.ToString("D")`), in the order the events were queued. |
+| `<event-N>` | An event id (`Guid.ToString("D")`), in the order the events were stored in the queue, or first sent when the queue is not stored. |
 
 Values given in the input, such as a seeded user id or a stored event id, are never replaced.
 A replayer maps each placeholder to the first real value it meets in the same position and then requires every later occurrence to be the same value, and different placeholders to be different values.

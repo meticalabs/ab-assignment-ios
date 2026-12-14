@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "unity_package_version": "2.3.0",
-  "unity_package_commit": "8c213cfe1461e35a376af69b003a14351676d18a",
+  "unity_package_commit": "f4d4ff5ff0f0379c4e1b701ffaec904f60189189",
   "unity_editor_version": "6000.6.3f1",
   "newtonsoft_json_version": "3.2.1",
   "bucketing": [
@@ -28208,7 +28208,7 @@
           "logs": [
             {
               "level": "error",
-              "text": "[ABAssignment] Loading the stored event queue failed: ",
+              "text": "[ABAssignment] Loading the stored event queue failed; it is kept for the next session, and this session's events are sent but not stored: ",
               "exception": "System.InvalidOperationException: storage failure"
             }
           ]
@@ -28332,7 +28332,6 @@
       "final_store": {
         "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261016-50\\\",\\\"metica_percentage\\\":50,\\\"enabled\\\":true}\",\"received_at_utc\":\"2026-10-16T10:00:00Z\"}",
         "metica_assignment_daily_v1": "studio_mygame-20261016-50|2026-10-16",
-        "metica_assignment_queue_v1": "[]",
         "metica_assignment_user_id_v1": "user-0",
         "metica_assignment_v1": "[[\"studio_mygame-20261016-50\",\"2026-10-16T10:00:00Z\"]]"
       }

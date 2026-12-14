@@ -285,6 +285,8 @@ It carries only the fields the uplift analysis needs:
   Retries run from the timer, so only while the app is active.
   The queue is also sent when the app is about to become inactive (it goes to the background or loses focus).
 - If the app is killed while a request is in flight, the batch is sent again on the next start with the same `eventId`s.
+- If reading the stored queue fails at session start, it is left as it is for a later session; that session's events are sent but not stored, as in Unity.
+  `UserDefaults` reads do not fail, so on iOS this only applies to a store that can throw (the tests use one).
 - Metica production only: after two sends in a row without an HTTP answer, or one timeout, requests move to `https://relay.prod-eu.metica.com`, as in the SDK.
   A 5xx from the relay counts as no answer.
   A custom domain has no relay (see below).
