@@ -168,6 +168,23 @@ extension SharedEngineSuite {
             #expect(ABAssignment.tagPlacement("LevelEnd") == "metica|LevelEnd")
         }
 
+        @Test func clientReportLogLinesLeaveOutBothIds() {
+            let h = Harness()
+            h.setUserId("synthetic-user-7")
+            newClientManagedProcess(h)
+            ABAssignment.reportClientAssignment(group: .metica, providerUserId: nil)
+            ABAssignment.reportClientAssignment(group: .metica, providerUserId: Self.providerId)
+
+            let lines = h.logs.all.map(\.text)
+            let pendingLine =
+                "[ABAssignment] Client-managed group metica, experiment \"\", provider user id not known yet"
+            #expect(lines.contains(pendingLine))
+            #expect(lines.contains("[ABAssignment] Provider user id reported; sending upliftAssignment with it."))
+            #expect(!lines.contains { $0.contains("synthetic-user-7") || $0.contains(Self.providerId) })
+            #expect(h.assignments().count == 2, "the events still carry the ids")
+            #expect(h.assignments()[1].payload["provider_user_id"] == .string(Self.providerId))
+        }
+
         @Test func clientReportWithoutExperimentSendsAnEmptyExperimentId() {
             let h = Harness()
             newClientManagedProcess(h)

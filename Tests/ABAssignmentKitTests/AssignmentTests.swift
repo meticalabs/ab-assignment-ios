@@ -35,6 +35,15 @@ extension SharedEngineSuite {
             #expect(result.configSource == .remoteThisSession)
         }
 
+        @Test func groupLogLineLeavesOutTheUserId() {
+            let h = Harness()
+            h.setUserId("synthetic-user-7")
+            h.startSession(H.configA())
+            let lines = h.logs.all.map(\.text)
+            #expect(lines.contains { $0.hasPrefix("[ABAssignment] Group ") })
+            #expect(!lines.contains { $0.contains("synthetic-user-7") })
+        }
+
         @Test func newInstallGetsNewUserIdAndIndependentDraw() {
             let h = Harness()
             let first = h.startSession(H.configA())

@@ -150,7 +150,7 @@ final class AssignmentEngine {
         AssignmentLog.info(
             "Group " + result.label + ", route " + (result.runMetica ? "metica" : "own") + ", experiment \""
                 + result.experimentId + "\", source \"" + result.configSource.rawValue + "\", bucket "
-                + String(result.bucket) + ", user " + result.userId)
+                + String(result.bucket))
         if !sender.isConfigured {
             AssignmentLog.warning("ABAssignment.Initialize has not been called yet; events are queued until it is.")
         }
@@ -298,8 +298,7 @@ final class AssignmentEngine {
                     return
                 }
                 self.providerUserId = providerUserId
-                AssignmentLog.info(
-                    "Provider user id " + providerUserId + " reported; sending " + Self.assignmentEvent + " with it.")
+                AssignmentLog.info("Provider user id reported; sending " + Self.assignmentEvent + " with it.")
                 try emitAssignment()
                 return
             }
@@ -310,9 +309,11 @@ final class AssignmentEngine {
                 configSource: .clientManaged, isNewAssignment: false, error: nil)
             current = reported
             lastSeenUtcDay = UTCTime.day(clock.utcNow)
-            AssignmentLog.info(
-                "Client-managed group " + reported.label + ", experiment \"" + experiment + "\", provider user "
-                    + (providerUserId ?? "not known yet") + ", user " + sessionUserId)
+            var message = "Client-managed group " + reported.label + ", experiment \"" + experiment + "\""
+            if providerUserId == nil {
+                message += ", provider user id not known yet"
+            }
+            AssignmentLog.info(message)
             if !sender.isConfigured {
                 AssignmentLog.warning("ABAssignment.Initialize has not been called yet; events are queued until it is.")
             }

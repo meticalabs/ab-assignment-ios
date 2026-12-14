@@ -65,8 +65,10 @@ final class IngestSender {
         let ids = batch.map(\.eventId)
         let body = Self.buildBody(
             batch, appId: destination.appId, platform: destination.platform, consentStatus: consentStatus())
+        // Event names only: log lines are public, and the URL and body carry the user id and custom ids.
+        let summary = String(batch.count) + " event(s): " + batch.map(\.name).joined(separator: ", ")
         guard let platform = destination.platform else {
-            AssignmentLog.info("Not sent on this platform: " + body)
+            AssignmentLog.info("Not sent on this platform: " + summary)
             queue.remove(eventIds: ids)
             trySend()
             return
@@ -74,7 +76,7 @@ final class IngestSender {
         let host = destination.hosts[hostIndex]
         let url = Self.url(host: host, appId: destination.appId, userId: batch[0].userId, platform: platform)
         #if DEBUG
-            AssignmentLog.info("POST " + url.absoluteString + " " + body)
+            AssignmentLog.info("POST " + host.baseURL + "/ingest/v1/events, " + summary)
         #endif
         inFlight = true
         transport.post(url: url, apiKey: destination.apiKey, body: Data(body.utf8)) { [weak self] response in

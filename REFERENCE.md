@@ -289,7 +289,7 @@ It carries only the fields the uplift analysis needs:
   A custom domain has no relay (see below).
 - Events logged before `initialize` wait in the queue.
   Events are sent from devices and simulators.
-  Debug builds log each request URL and body at Info level (never the key).
+  Debug builds log each request at Info level with the host, the number of events and their names; never the URL query, the body or the key, because the query and body carry the user id and custom ids.
 
 #### Custom domain (dedicated clusters)
 
