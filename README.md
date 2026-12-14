@@ -456,7 +456,8 @@ xcrun simctl spawn booted log stream --level info --predicate 'subsystem == "com
 | Ad revenue has a user id | In AppLovin's user-level revenue report, rows of both groups have a User ID |
 | Client-managed group reported ([client-managed assignment](#client-managed-assignment)) | `Client-managed group metica, experiment ""` (with `, provider user id not known yet` when you passed no provider id) |
 
-The log texts are the same as in the Unity library, including the Unity API names in them, except that no line contains `ABAssignment.userId` or an id your game passes, because log lines are public in the device log.
+The log texts are the same as in the Unity library, including the Unity API names in them.
+No line contains `ABAssignment.userId` or an id your game passes, because log lines are public in the device log.
 To see an event's fields, use the event listener from [3.1](#31-app-start).
 
 To test a fresh install, delete the app from the device or simulator (on a simulator: `xcrun simctl uninstall booted <your.bundle.id>`).
