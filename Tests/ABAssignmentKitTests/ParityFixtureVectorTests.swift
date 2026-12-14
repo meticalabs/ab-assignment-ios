@@ -49,7 +49,9 @@ struct ParityFixtureVectorTests {
                 try #require(pair.count == 2, "entry \(index)")
                 ids.add(pair[1], forKey: pair[0])
             }
-            #expect(TextRules.encodeCustomIds(ids) == entry.encoded, "entry \(index)")
+            let result = TextRules.encodeCustomIds(ids)
+            #expect(result.encoded == entry.encoded, "entry \(index)")
+            #expect(result.leftOutSources == entry.omittedSources, "entry \(index)")
         }
     }
 

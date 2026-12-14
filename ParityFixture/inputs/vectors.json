@@ -404,7 +404,13 @@
       ["ctrl", "\u0001"],
       ["del", "\u007f"]
     ],
-    [["", "empty-source"], ["empty-id", ""]]
+    [["", "empty-source"], ["empty-id", ""]],
+    [["a", [{"repeat": "x", "count": 198}]]],
+    [["a", [{"repeat": "x", "count": 199}]]],
+    [["a", [{"repeat": "=", "count": 66}]]],
+    [["a", [{"repeat": "=", "count": 67}]]],
+    [["a", [{"repeat": "x", "count": 98}]], ["b", [{"repeat": "y", "count": 98}]]],
+    [["a", [{"repeat": "x", "count": 150}]], ["b", [{"repeat": "y", "count": 60}]], ["c", [{"repeat": "z", "count": 45}]]]
   ],
   "query_encoding": [
     null,

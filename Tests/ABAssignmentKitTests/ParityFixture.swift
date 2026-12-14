@@ -26,6 +26,7 @@ struct ParityFixture: Decodable, Sendable {
     struct CustomIdsEncodingEntry: Decodable, Sendable {
         let pairs: [[String]]
         let encoded: String
+        let omittedSources: [String]
     }
 
     struct QueryEncodingEntry: Decodable, Sendable {

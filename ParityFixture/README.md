@@ -64,7 +64,7 @@ Every object carries its inputs and the Unity result.
 | `group_for` | `Bucketing.GroupFor` | `bucket`, `basis_points`, `group` (`metica` or `baseline`). |
 | `config` | `AssignmentConfig.TryParse` (also `ABAssignment.IsValidConfig`) | `raw` (null allowed), `valid`, then `experiment_id`, `metica_percentage_basis_points`, `enabled` when valid, else `error` with the exact text. Absent values are null. |
 | `tag_placement` | `ABAssignment.TagPlacement` on an engine decided to `label` | `label`, `placement` (null allowed), `result`. |
-| `custom_ids_encoding` | `AssignmentEngine.EncodeCustomIds` | `pairs` (`[source, id]` in insertion order), `encoded`. |
+| `custom_ids_encoding` | `AssignmentEngine.EncodeCustomIds` | `pairs` (`[source, id]` in insertion order), `encoded` (at most 200 characters of whole pairs), `omitted_sources` (sources of the pairs left out, in encoding order). |
 | `query_encoding` | `MeticaIngestEventSender.Encode` | `input` (null allowed), `encoded`. |
 | `cap` | `EventValidation.Cap` | `input`, `input_utf16_length`, `output` (null when it holds a lone surrogate), `output_utf16` (array of UTF-16 code units), `output_utf8_hex` (lowercase hex of .NET `Encoding.UTF8.GetBytes`, where a lone surrogate becomes `efbfbd`). |
 | `id_check` | `ABAssignment.ReportCustomId(input)` on a fresh engine | `input`, `input_utf16_length`, `accepted` (an `upliftCustomIdMapping` event was queued), `error_log` (first error line or null). |

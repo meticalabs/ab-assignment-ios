@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "unity_package_version": "2.3.0",
-  "unity_package_commit": "f4d4ff5ff0f0379c4e1b701ffaec904f60189189",
+  "unity_package_commit": "a2152424f44739267e0a3678875ad0ed603ca6e2",
   "unity_editor_version": "6000.6.3f1",
   "newtonsoft_json_version": "3.2.1",
   "bucketing": [
@@ -3618,7 +3618,8 @@
   "custom_ids_encoding": [
     {
       "pairs": [],
-      "encoded": ""
+      "encoded": "",
+      "omitted_sources": []
     },
     {
       "pairs": [
@@ -3627,7 +3628,8 @@
           "p-1"
         ]
       ],
-      "encoded": "player=p-1"
+      "encoded": "player=p-1",
+      "omitted_sources": []
     },
     {
       "pairs": [
@@ -3640,7 +3642,8 @@
           "p-1"
         ]
       ],
-      "encoded": "device_unique_identifier=d-1,player=p-1"
+      "encoded": "device_unique_identifier=d-1,player=p-1",
+      "omitted_sources": []
     },
     {
       "pairs": [
@@ -3653,7 +3656,8 @@
           "d-1"
         ]
       ],
-      "encoded": "device_unique_identifier=d-1,player=p-1"
+      "encoded": "device_unique_identifier=d-1,player=p-1",
+      "omitted_sources": []
     },
     {
       "pairs": [
@@ -3718,7 +3722,8 @@
           "15"
         ]
       ],
-      "encoded": "-=13,0=11,A=4,B=3,Z=7,_=5,a=1,a%20=15,aa=14,b=2,z=8,~=12,%C3%A9=6,%F0%9F%98%80=9,%EF%BD%9A=10"
+      "encoded": "-=13,0=11,A=4,B=3,Z=7,_=5,a=1,a%20=15,aa=14,b=2,z=8,~=12,%C3%A9=6,%F0%9F%98%80=9,%EF%BD%9A=10",
+      "omitted_sources": []
     },
     {
       "pairs": [
@@ -3739,7 +3744,8 @@
           "4"
         ]
       ],
-      "encoded": "%F0%9D%94%B8=4,%F0%9F%98%80=2,%EE%80%80=3,%EF%BF%BF=1"
+      "encoded": "%F0%9D%94%B8=4,%F0%9F%98%80=2,%EE%80%80=3,%EF%BF%BF=1",
+      "omitted_sources": []
     },
     {
       "pairs": [
@@ -3828,7 +3834,14 @@
           "<>"
         ]
       ],
-      "encoded": "amp=a%26b,at=a%40b,backslash=%5C,brackets=%5B%5D%7B%7D,caret=%5E%7C%60,colon=a%3Ab%3Bc,comma=a%2Cb,dollar=%24,dot=a.b-c_d,eq=a%3Db,hash=%23,lt=%3C%3E,paren=%28%29%21,pct=100%25,plus=a%2Bb,q=a%3Fb,quote=%27%22,slash=a%2Fb,src%20id=a%20b,star=%2A,tilde=~"
+      "encoded": "amp=a%26b,at=a%40b,backslash=%5C,brackets=%5B%5D%7B%7D,caret=%5E%7C%60,colon=a%3Ab%3Bc,comma=a%2Cb,dollar=%24,dot=a.b-c_d,eq=a%3Db,hash=%23,lt=%3C%3E,paren=%28%29%21,pct=100%25,plus=a%2Bb,q=a%3Fb",
+      "omitted_sources": [
+        "quote",
+        "slash",
+        "src id",
+        "star",
+        "tilde"
+      ]
     },
     {
       "pairs": [
@@ -3869,7 +3882,8 @@
           ""
         ]
       ],
-      "encoded": "combining=e%CC%81,ctrl=%01,del=%7F,emoji=%F0%9F%98%80,nbsp=%C2%A0,newline=a%0Ab,n%C3%A9v=%C5%91,tab=%09,%E3%82%AD%E3%83%BC=%E5%80%A4"
+      "encoded": "combining=e%CC%81,ctrl=%01,del=%7F,emoji=%F0%9F%98%80,nbsp=%C2%A0,newline=a%0Ab,n%C3%A9v=%C5%91,tab=%09,%E3%82%AD%E3%83%BC=%E5%80%A4",
+      "omitted_sources": []
     },
     {
       "pairs": [
@@ -3882,7 +3896,88 @@
           ""
         ]
       ],
-      "encoded": "=empty-source,empty-id="
+      "encoded": "=empty-source,empty-id=",
+      "omitted_sources": []
+    },
+    {
+      "pairs": [
+        [
+          "a",
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ]
+      ],
+      "encoded": "a=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "omitted_sources": []
+    },
+    {
+      "pairs": [
+        [
+          "a",
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ]
+      ],
+      "encoded": "",
+      "omitted_sources": [
+        "a"
+      ]
+    },
+    {
+      "pairs": [
+        [
+          "a",
+          "=================================================================="
+        ]
+      ],
+      "encoded": "a=%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D%3D",
+      "omitted_sources": []
+    },
+    {
+      "pairs": [
+        [
+          "a",
+          "==================================================================="
+        ]
+      ],
+      "encoded": "",
+      "omitted_sources": [
+        "a"
+      ]
+    },
+    {
+      "pairs": [
+        [
+          "a",
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "b",
+          "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        ]
+      ],
+      "encoded": "a=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "omitted_sources": [
+        "b"
+      ]
+    },
+    {
+      "pairs": [
+        [
+          "a",
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ],
+        [
+          "b",
+          "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        ],
+        [
+          "c",
+          "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+        ]
+      ],
+      "encoded": "a=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,c=zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "omitted_sources": [
+        "b"
+      ]
     }
   ],
   "query_encoding": [

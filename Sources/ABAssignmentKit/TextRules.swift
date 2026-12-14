@@ -63,23 +63,20 @@ enum TextRules {
         percentEncode(Array(trim(text).utf8), keeping: isQuerySafe)
     }
 
-    static func encodeCustomIds(_ ids: OrderedFields<String>) -> String {
-        encodedCustomIdPairs(ids).map(\.pair).joined(separator: ",")
-    }
-
-    /// Like `encodeCustomIds`, but keeps only whole pairs that fit in `maxLength` UTF-16 units; a pair that does not
-    /// fit is left out, so a cut never leaves part of an id. Also returns the sources of the pairs left out.
-    static func encodeCustomIds(
-        _ ids: OrderedFields<String>, maxLength: Int
-    ) -> (encoded: String, leftOutSources: [String]) {
+    /// source=id pairs, URL-encoded, sorted by source, comma separated; empty when none. At most 200 characters (the
+    /// payload string limit): a pair that does not fit is left out whole and its source is returned in
+    /// `leftOutSources`, so no id is ever cut.
+    static func encodeCustomIds(_ ids: OrderedFields<String>) -> (encoded: String, leftOutSources: [String]) {
         var encoded = ""
         var leftOutSources: [String] = []
-        for (source, pair) in encodedCustomIdPairs(ids) {
+        let pairs = ids.entries.sorted { ordinalLess($0.key, $1.key) }
+        for (source, id) in pairs {
+            let pair = escapeDataString(source) + "=" + escapeDataString(id)
             var joined = pair
             if !encoded.isEmpty {
                 joined = encoded + "," + pair
             }
-            if utf16Length(joined) <= maxLength {
+            if utf16Length(joined) <= EventValidation.maxStringLength {
                 encoded = joined
             } else {
                 leftOutSources.append(source)
@@ -94,11 +91,6 @@ enum TextRules {
 
     static func guidD(_ uuid: UUID) -> String {
         uuid.uuidString.lowercased()
-    }
-
-    private static func encodedCustomIdPairs(_ ids: OrderedFields<String>) -> [(source: String, pair: String)] {
-        ids.entries.sorted { ordinalLess($0.key, $1.key) }
-            .map { (source: $0.key, pair: escapeDataString($0.key) + "=" + escapeDataString($0.value)) }
     }
 
     private static func isWhiteSpace(scalar: Unicode.Scalar) -> Bool {

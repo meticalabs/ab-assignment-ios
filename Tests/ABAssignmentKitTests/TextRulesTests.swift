@@ -118,25 +118,8 @@ struct TextRulesTests {
 
     @Test func customIdsAreSortedByOrdinalAndEscaped() {
         let ids: OrderedFields<String> = ["player": "p 1", "Device": "d,1", "\u{E9}": "x", "a=b": ""]
-        #expect(TextRules.encodeCustomIds(ids) == "Device=d%2C1,a%3Db=,player=p%201,%C3%A9=x")
-        #expect(TextRules.encodeCustomIds([:]) == "")
-    }
-
-    @Test func cappedCustomIdsKeepOnlyWholePairs() {
-        let ids: OrderedFields<String> = ["a": "1234", "b": "12345678", "c": "12"]
-        let all = TextRules.encodeCustomIds(ids, maxLength: 100)
-        #expect(all.encoded == TextRules.encodeCustomIds(ids))
-        #expect(all.leftOutSources.isEmpty)
-        let exact = TextRules.encodeCustomIds(ids, maxLength: 17)
-        #expect(exact.encoded == "a=1234,b=12345678", "exactly the limit")
-        #expect(exact.leftOutSources == ["c"])
-        let skipped = TextRules.encodeCustomIds(ids, maxLength: 16)
-        #expect(skipped.encoded == "a=1234,c=12", "b does not fit, c still does")
-        #expect(skipped.leftOutSources == ["b"])
-        let escaped = TextRules.encodeCustomIds(["a": "x,y"], maxLength: 6)
-        #expect(escaped.encoded == "", "escaping counts towards the limit")
-        #expect(escaped.leftOutSources == ["a"])
-        #expect(TextRules.encodeCustomIds([:], maxLength: 10).encoded == "")
+        #expect(TextRules.encodeCustomIds(ids).encoded == "Device=d%2C1,a%3Db=,player=p%201,%C3%A9=x")
+        #expect(TextRules.encodeCustomIds([:]).encoded == "")
     }
 
     @Test func guidFormatsAreLowercase() throws {

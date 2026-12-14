@@ -700,9 +700,8 @@ final class AssignmentEngine {
         payload.set(.string(result.configSource.rawValue), forKey: "config_source")
         payload.set(.string(result.sessionId), forKey: "session_id")
         payload.set(.string(date), forKey: "activity_date_utc")
-        // Whole pairs only: cutting the joined text at the string cap would send part of an id as if it were whole.
-        let (customIds, leftOutSources) = TextRules.encodeCustomIds(
-            try loadCustomIds(), maxLength: EventValidation.maxStringLength)
+        let (customIds, leftOutSources) = TextRules.encodeCustomIds(try loadCustomIds())
+        // One line per source, with the same text as the Unity and Android libraries.
         for source in leftOutSources {
             AssignmentLog.error(
                 "Custom user id \"" + source + "\" was left out of custom_user_ids: it does not fit in "

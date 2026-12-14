@@ -192,23 +192,39 @@ extension SharedEngineSuite {
             #expect(h.assignments()[4].payload["custom_user_ids"] == expected)
         }
 
-        @Test func customIdsOverTheStringCapSendOnlyWholePairs() throws {
+        // Unity: EventTests.ACustomIdThatDoesNotFitIsLeftOutWholeNeverCut
+        @Test func aCustomIdThatDoesNotFitIsLeftOutWholeNeverCut() {
             let h = Harness()
             h.startSessionCached(H.configA())
-            let first = String(repeating: "a", count: 120)
-            let second = String(repeating: "b", count: 120)
-            ABAssignment.addCustomUserId(source: "first", id: first)
-            ABAssignment.addCustomUserId(source: "second", id: second)
-            ABAssignment.addCustomUserId(source: "third", id: "c1")
-
-            let event = try #require(h.assignments().last)
-            #expect(event.payload["custom_user_ids"] == .string("first=" + first + ",third=c1"))
+            ABAssignment.addCustomUserId(source: "long", id: String(repeating: "x", count: 250))
+            ABAssignment.addCustomUserId(source: "player", id: "p-1")
+            #expect(h.assignments()[2].payload["custom_user_ids"] == .string("player=p-1"))
             let error =
-                "[ABAssignment] Custom user id \"second\" was left out of custom_user_ids: it does not fit in 200 "
+                "[ABAssignment] Custom user id \"long\" was left out of custom_user_ids: it does not fit in 200 "
                 + "characters with the other ids."
-            #expect(h.errors.last == error)
-            #expect(!h.logs.all.contains { $0.text.contains(second) })
-            #expect(h.store.values[AssignmentEngine.customIdsKey]?.contains(second) == true, "all pairs stay stored")
+            #expect(h.errors.contains(error))
+        }
+
+        // Unity: EventTests.CustomIdsBeyondTwoHundredCharactersKeepEveryIncludedPairWhole
+        @Test func customIdsBeyondTwoHundredCharactersKeepEveryIncludedPairWhole() throws {
+            let h = Harness()
+            h.startSessionCached(H.configA())
+            var added: [String] = []
+            for index in 0..<12 {
+                let source = String(format: "source%02d", index)
+                let id = "player-id-" + String(index)
+                ABAssignment.addCustomUserId(source: source, id: id)
+                added.append(source + "=" + id)
+            }
+            guard case .string(let sent) = try #require(h.assignments().last).payload["custom_user_ids"] else {
+                Issue.record("custom_user_ids is not a string")
+                return
+            }
+            #expect(sent.utf16.count <= EventValidation.maxStringLength)
+            #expect(!sent.hasSuffix(EventValidation.truncationSuffix))
+            let pairs = sent.split(separator: ",").map(String.init)
+            #expect(Array(added.prefix(pairs.count)) == pairs, "sorted by source, the first ones that fit")
+            #expect(h.errors.contains { $0.contains("\"source11\"") })
         }
 
         @Test func customIdAddedBeforeTheGroupIsDecidedIsOnTheFirstEvent() {
