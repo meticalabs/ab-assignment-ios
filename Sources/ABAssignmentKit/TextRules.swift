@@ -64,9 +64,28 @@ enum TextRules {
     }
 
     static func encodeCustomIds(_ ids: OrderedFields<String>) -> String {
-        ids.entries.sorted { ordinalLess($0.key, $1.key) }
-            .map { escapeDataString($0.key) + "=" + escapeDataString($0.value) }
-            .joined(separator: ",")
+        encodedCustomIdPairs(ids).map(\.pair).joined(separator: ",")
+    }
+
+    /// Like `encodeCustomIds`, but keeps only whole pairs that fit in `maxLength` UTF-16 units; a pair that does not
+    /// fit is left out, so a cut never leaves part of an id. Also returns the sources of the pairs left out.
+    static func encodeCustomIds(
+        _ ids: OrderedFields<String>, maxLength: Int
+    ) -> (encoded: String, leftOutSources: [String]) {
+        var encoded = ""
+        var leftOutSources: [String] = []
+        for (source, pair) in encodedCustomIdPairs(ids) {
+            var joined = pair
+            if !encoded.isEmpty {
+                joined = encoded + "," + pair
+            }
+            if utf16Length(joined) <= maxLength {
+                encoded = joined
+            } else {
+                leftOutSources.append(source)
+            }
+        }
+        return (encoded, leftOutSources)
     }
 
     static func guidN(_ uuid: UUID) -> String {
@@ -75,6 +94,11 @@ enum TextRules {
 
     static func guidD(_ uuid: UUID) -> String {
         uuid.uuidString.lowercased()
+    }
+
+    private static func encodedCustomIdPairs(_ ids: OrderedFields<String>) -> [(source: String, pair: String)] {
+        ids.entries.sorted { ordinalLess($0.key, $1.key) }
+            .map { (source: $0.key, pair: escapeDataString($0.key) + "=" + escapeDataString($0.value)) }
     }
 
     private static func isWhiteSpace(scalar: Unicode.Scalar) -> Bool {

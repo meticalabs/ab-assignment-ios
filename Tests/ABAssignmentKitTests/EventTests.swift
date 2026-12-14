@@ -192,6 +192,25 @@ extension SharedEngineSuite {
             #expect(h.assignments()[4].payload["custom_user_ids"] == expected)
         }
 
+        @Test func customIdsOverTheStringCapSendOnlyWholePairs() throws {
+            let h = Harness()
+            h.startSessionCached(H.configA())
+            let first = String(repeating: "a", count: 120)
+            let second = String(repeating: "b", count: 120)
+            ABAssignment.addCustomUserId(source: "first", id: first)
+            ABAssignment.addCustomUserId(source: "second", id: second)
+            ABAssignment.addCustomUserId(source: "third", id: "c1")
+
+            let event = try #require(h.assignments().last)
+            #expect(event.payload["custom_user_ids"] == .string("first=" + first + ",third=c1"))
+            let error =
+                "[ABAssignment] Custom user id \"second\" was left out of custom_user_ids: it does not fit in 200 "
+                + "characters with the other ids."
+            #expect(h.errors.last == error)
+            #expect(!h.logs.all.contains { $0.text.contains(second) })
+            #expect(h.store.values[AssignmentEngine.customIdsKey]?.contains(second) == true, "all pairs stay stored")
+        }
+
         @Test func customIdAddedBeforeTheGroupIsDecidedIsOnTheFirstEvent() {
             let h = Harness()
             h.cacheConfig(H.configA())

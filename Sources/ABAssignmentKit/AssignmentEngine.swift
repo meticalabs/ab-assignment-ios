@@ -698,7 +698,14 @@ final class AssignmentEngine {
         payload.set(.string(result.configSource.rawValue), forKey: "config_source")
         payload.set(.string(result.sessionId), forKey: "session_id")
         payload.set(.string(date), forKey: "activity_date_utc")
-        let customIds = TextRules.encodeCustomIds(try loadCustomIds())
+        // Whole pairs only: cutting the joined text at the string cap would send part of an id as if it were whole.
+        let (customIds, leftOutSources) = TextRules.encodeCustomIds(
+            try loadCustomIds(), maxLength: EventValidation.maxStringLength)
+        for source in leftOutSources {
+            AssignmentLog.error(
+                "Custom user id \"" + source + "\" was left out of custom_user_ids: it does not fit in "
+                    + String(EventValidation.maxStringLength) + " characters with the other ids.")
+        }
         if !customIds.isEmpty {
             payload.set(.string(customIds), forKey: "custom_user_ids")
         }
