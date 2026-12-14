@@ -526,6 +526,7 @@ The event is already queued for Metica before listeners run.
 
 **What happens offline?**
 Events stay in a queue on the device while it is offline or Metica cannot be reached, and are sent later with retries.
+A queued event keeps its ids (`ABAssignment.userId` and any id your game passed) on the device until it leaves the queue.
 The queue holds at most 100 events; beyond that the oldest are dropped.
 A 4xx answer other than 408 or 429 (for example a wrong API key) drops the batch with an error log.
 

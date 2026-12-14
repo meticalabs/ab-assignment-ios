@@ -155,6 +155,7 @@ final class EventQueue {
         return values
     }
 
+    // Each event keeps its user id and full payload, game-supplied ids included, until it leaves the queue.
     private func persist() {
         let items = events.map { event -> JSONValue in
             .object([
