@@ -121,6 +121,82 @@
       ]
     },
     {
+      "name": "ramp_keeps_the_bucket_and_group",
+      "description": "50 to 90 with bucketing_experiment_id: user-22 keeps bucket 4187 and Metica under the new experiment_id, served from the cache after relaunch (salted with the new experiment_id it would be bucket 9319, Baseline).",
+      "initial_store": {"metica_assignment_user_id_v1": "user-22"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20261016-50\"}", "error": null},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "fetch_failed", "value": null, "error": "offline"},
+        {"op": "current"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "chained_ramp_keeps_the_first_bucketing_id",
+      "description": "50, then 75 and 90 that both name the first experiment as bucketing_experiment_id: user-79 keeps bucket 8531, is Baseline at 50 and 75 and moves to Metica at 90 (its own salts would give 2174 and 9438).",
+      "initial_store": {"metica_assignment_user_id_v1": "user-79"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "current"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261018-75\",\"metica_percentage\":75,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20261016-50\"}", "error": null},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20261016-50\"}", "error": null},
+        {"op": "current"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"}
+      ]
+    },
+    {
+      "name": "assignment_event_bucketing_fields",
+      "description": "bucketing_experiment_id and bucket follow metica_percentage on every assigned upliftAssignment (experiment_id when the value has none); unassigned and client-managed rows have neither.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true}", "error": null},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "advance", "ms": 86400000},
+        {"op": "tick"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "set_assignment_mode", "mode": "client_managed"},
+        {"op": "report_client_assignment", "group": "metica", "provider_user_id": "prov-1", "experiment_id": "exp-1"}
+      ]
+    },
+    {
+      "name": "ramp_value_with_invalid_bucketing_id_is_ignored",
+      "description": "A ramp value whose bucketing_experiment_id is not a valid id, or not a string, is reported invalid with the reason; the cached value decides.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-0", "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261016-50\\\",\\\"metica_percentage\\\":50,\\\"enabled\\\":true}\",\"received_at_utc\":\"2026-10-15T00:00:00Z\"}"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20261016\"}", "error": null},
+        {"op": "current"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":50}", "error": null},
+        {"op": "current"},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20260230-50\"}", "error": null},
+        {"op": "current"}
+      ]
+    },
+    {
       "name": "tag_placement_decides_the_group",
       "description": "TagPlacement is a first need: it decides the group and sends upliftAssignment.",
       "initial_store": {"metica_assignment_user_id_v1": "user-0"},
@@ -1499,6 +1575,8 @@
         {"op": "is_valid_config", "json": ""},
         {"op": "is_valid_config", "json": null},
         {"op": "is_valid_config", "json": "{"},
+        {"op": "is_valid_config", "json": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20261016-50\"}"},
+        {"op": "is_valid_config", "json": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":null}"},
         {"op": "try_get_current"},
         {"op": "snapshot_store"}
       ]

@@ -4,8 +4,10 @@ struct AssignmentConfig: Equatable {
     static let experimentIdField = "experiment_id"
     static let meticaPercentageField = "metica_percentage"
     static let enabledField = "enabled"
+    static let bucketingExperimentIdField = "bucketing_experiment_id"
 
     let experimentId: String
+    let bucketingExperimentId: String
     let meticaPercentageBasisPoints: Int
     let enabled: Bool
 
@@ -51,8 +53,23 @@ struct AssignmentConfig: Equatable {
                 "the percentage segment of " + experimentIdField + " \"" + experimentId + "\" does not equal "
                     + meticaPercentageField + " " + percentageNumber.raw)
         }
+
+        var bucketingExperimentId = experimentId
+        if let bucketingValue = fields[bucketingExperimentIdField] {
+            guard case .string(let bucketingId) = bucketingValue else {
+                throw ABAssignment.ConfigError(bucketingExperimentIdField + " is not a string")
+            }
+            do throws(ABAssignment.ConfigError) {
+                _ = try experimentIdBasisPoints(bucketingId)
+            } catch {
+                throw ABAssignment.ConfigError(bucketingExperimentIdField + " is invalid: " + error.description)
+            }
+            bucketingExperimentId = bucketingId
+        }
+
         return AssignmentConfig(
-            experimentId: experimentId, meticaPercentageBasisPoints: percentageBasisPoints, enabled: enabled)
+            experimentId: experimentId, bucketingExperimentId: bucketingExperimentId,
+            meticaPercentageBasisPoints: percentageBasisPoints, enabled: enabled)
     }
 
     static func experimentIdBasisPoints(_ experimentId: String) throws(ABAssignment.ConfigError) -> Int {

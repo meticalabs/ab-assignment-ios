@@ -18,6 +18,7 @@ struct ParityFixture: Decodable, Sendable {
         let raw: String?
         let valid: Bool
         let experimentId: String?
+        let bucketingExperimentId: String?
         let meticaPercentageBasisPoints: Int?
         let enabled: Bool?
         let error: String?

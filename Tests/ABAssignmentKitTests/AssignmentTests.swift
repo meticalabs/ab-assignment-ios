@@ -41,7 +41,9 @@ extension SharedEngineSuite {
             h.store = FakeStore()
             let reinstalled = h.startSession(H.configA())
             #expect(reinstalled.userId != first.userId)
-            #expect(reinstalled.bucket == Bucketing.bucket(experimentId: H.experimentA, userId: reinstalled.userId))
+            #expect(
+                reinstalled.bucket == Bucketing.bucket(bucketingExperimentId: H.experimentA, userId: reinstalled.userId)
+            )
         }
 
         // MARK: when the group is decided
@@ -149,7 +151,7 @@ extension SharedEngineSuite {
             let h = Harness()
             h.setUserId("user-1")
             let first = h.startSession(H.configA())
-            #expect(first.bucket == Bucketing.bucket(experimentId: H.experimentA, userId: "user-1"))
+            #expect(first.bucket == Bucketing.bucket(bucketingExperimentId: H.experimentA, userId: "user-1"))
             #expect(first.group == Bucketing.group(bucket: first.bucket, meticaPercentageBasisPoints: 5000))
             #expect(first.runMetica == (first.group == .metica))
 
@@ -224,11 +226,50 @@ extension SharedEngineSuite {
             ABAssignment.reportRemoteConfig(.fetchFailed, value: nil, error: "offline")
             let two = ABAssignment.current
             #expect(two.experimentId == H.experimentB)
-            let bucketB = Bucketing.bucket(experimentId: H.experimentB, userId: user)
+            let bucketB = Bucketing.bucket(bucketingExperimentId: H.experimentB, userId: user)
             #expect(two.group == Bucketing.group(bucket: bucketB, meticaPercentageBasisPoints: 9000))
             #expect(one.runMetica)
             #expect(!two.runMetica, "kill switch in B")
             #expect(h.assignments()[1].payload["metica_route"] == .bool(false))
+        }
+
+        @Test(arguments: [
+            (ABAssignment.Group.metica, ABAssignment.Group.metica),
+            (.baseline, .metica),
+            (.baseline, .baseline),
+        ])
+        func rampKeepsTheBucketAndMovesOnlyBaselineBelowTheNewShare(
+            before: ABAssignment.Group, after: ABAssignment.Group
+        ) {
+            let h = Harness()
+            let user = H.findRampUserId(before, after)
+            h.setUserId(user)
+            let a = h.startSession(H.configA())
+            ABAssignment.reportRemoteConfig(
+                .success, value: H.rampConfig(H.experimentB, "90", H.experimentA), error: nil)
+            let b = h.startSession()
+
+            #expect(a.group == before)
+            #expect(b.group == after)
+            #expect(b.experimentId == H.experimentB)
+            #expect(b.meticaPercentageBasisPoints == 9000)
+            #expect(b.bucket == a.bucket)
+            #expect(b.isNewAssignment)
+            #expect(h.assignments()[1].payload["experiment_id"] == .string(H.experimentB))
+            #expect(h.assignments()[1].payload["config_source"] == .string("cached_remote"))
+            #expect(h.assignments()[1].payload["bucketing_experiment_id"] == .string(H.experimentA))
+            #expect(
+                h.assignments()[1].payload["bucket"]
+                    == .integer(Int64(Bucketing.bucket(bucketingExperimentId: H.experimentA, userId: user))))
+        }
+
+        @Test func rampNeverMovesAMeticaDeviceToBaseline() {
+            for index in 0..<10_000 {
+                let bucket = Bucketing.bucket(bucketingExperimentId: H.experimentA, userId: "user-" + String(index))
+                if Bucketing.group(bucket: bucket, meticaPercentageBasisPoints: 5000) == .metica {
+                    #expect(Bucketing.group(bucket: bucket, meticaPercentageBasisPoints: 9000) == .metica)
+                }
+            }
         }
 
         @Test func aToBToARestoresTheOriginalGroup() {
@@ -242,7 +283,7 @@ extension SharedEngineSuite {
             let a2 = h.startSession()
 
             #expect(a1.group == .baseline)
-            let bucketB = Bucketing.bucket(experimentId: H.experimentB, userId: user)
+            let bucketB = Bucketing.bucket(bucketingExperimentId: H.experimentB, userId: user)
             #expect(b.group == Bucketing.group(bucket: bucketB, meticaPercentageBasisPoints: 9000))
             #expect(a2.group == a1.group)
             #expect(a2.bucket == a1.bucket)
@@ -259,10 +300,10 @@ extension SharedEngineSuite {
             let two = h.startSession(H.configA())
 
             #expect(one.experimentId == H.experimentB)
-            let bucketOne = Bucketing.bucket(experimentId: H.experimentB, userId: one.userId)
+            let bucketOne = Bucketing.bucket(bucketingExperimentId: H.experimentB, userId: one.userId)
             #expect(one.group == Bucketing.group(bucket: bucketOne, meticaPercentageBasisPoints: 9000))
             #expect(two.experimentId == H.experimentA)
-            let bucketTwo = Bucketing.bucket(experimentId: H.experimentA, userId: two.userId)
+            let bucketTwo = Bucketing.bucket(bucketingExperimentId: H.experimentA, userId: two.userId)
             #expect(two.group == Bucketing.group(bucket: bucketTwo, meticaPercentageBasisPoints: 5000))
         }
 

@@ -492,7 +492,8 @@ The platform tests use their own `UserDefaults` suite and a stubbed `URLSession`
 |---|---|
 | Stop Metica ads for everyone | Publish the same value with `"enabled": false`, or `node ab_assignment.mjs disable --project <id>` |
 | Turn Metica ads back on | Publish the same value with `"enabled": true`, or `node ab_assignment.mjs enable --project <id>` |
-| Change the percentage | Publish a new `experiment_id` with today's date and the new percentage (with the tool: `set ... --new-experiment`). All players are split again. |
+| Change the percentage and split all players again | Publish a new `experiment_id` with today's date and the new percentage (with the tool: `set ... --new-experiment`). |
+| Change the percentage and keep players in their group | Publish a new `experiment_id` with today's date and the new percentage, plus `"bucketing_experiment_id"` set to the published value's `bucketing_experiment_id`, or to the published `experiment_id` if the value has none (first change) (with the tool: `set ... --ramp`). A higher percentage only moves Baseline players to Metica. |
 
 - With `enabled: false` every device runs your own ad code.
   Groups and labels stay the same, so the data stays comparable.

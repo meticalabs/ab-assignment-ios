@@ -12,7 +12,8 @@ extension SharedEngineSuite {
 
         @Test func coldStartSendsOneAssignmentWithDocumentedFields() {
             let h = Harness()
-            h.setUserId(H.findUserId(H.experimentA, 5000, .metica))
+            let user = H.findUserId(H.experimentA, 5000, .metica)
+            h.setUserId(user)
             let result = h.startSessionCached(H.configA())
 
             #expect(h.sink.sent.count == 1)
@@ -28,7 +29,12 @@ extension SharedEngineSuite {
             #expect(event.payload["custom_user_ids"] == nil)
             #expect(event.payload["error"] == nil)
             #expect(event.payload["user_id"] == nil, "the envelope carries the user id")
-            #expect(event.payload["bucket"] == nil)
+            #expect(
+                event.payload["bucketing_experiment_id"] == .string(H.experimentA),
+                "experiment_id when the value has none")
+            #expect(
+                event.payload["bucket"]
+                    == .integer(Int64(Bucketing.bucket(bucketingExperimentId: H.experimentA, userId: user))))
         }
 
         @Test func theEventIsSentWhenTheGroupIsDecidedNotAtStartup() {
@@ -55,6 +61,8 @@ extension SharedEngineSuite {
             #expect(waiting.payload["config_source"] == .string("unassigned_waiting"))
             #expect(Self.isNonEmptyString(waiting.payload["error"]))
             #expect(waiting.payload["metica_percentage"] == nil)
+            #expect(waiting.payload["bucketing_experiment_id"] == nil)
+            #expect(waiting.payload["bucket"] == nil)
             h.startSession(H.configA())
             Self.expectAssigned(h.assignments()[1], from: "remote_this_session")
             h.startSession()
@@ -71,6 +79,7 @@ extension SharedEngineSuite {
             #expect(failed.payload["group"] == .string("unassigned"))
             #expect(failed.payload["config_source"] == .string("unassigned_error"))
             #expect(Self.isNonEmptyString(failed.payload["error"]))
+            #expect(failed.payload["bucket"] == nil)
         }
 
         private static func expectAssigned(_ event: LoggedEvent, from configSource: String) {

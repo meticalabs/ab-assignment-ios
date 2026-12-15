@@ -90,6 +90,10 @@ extension SharedEngineSuite {
             #expect(event["userId"]?.string == ABAssignment.userId, "the id the game gives the Metica SDK")
             #expect(event["customPayload"]?["group"]?.string == "metica")
             #expect(event["customPayload"]?["metica_percentage"] == .number(JSONNumber(raw: "50.0")))
+            #expect(
+                event["customPayload"]?["bucket"]
+                    == .number(
+                        JSONNumber(raw: String(Bucketing.bucket(bucketingExperimentId: H.experimentA, userId: user)))))
             #expect(event["customPayload"]?["consent_status"]?.string == "unknown")
         }
 

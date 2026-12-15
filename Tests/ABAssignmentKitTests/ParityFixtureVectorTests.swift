@@ -15,7 +15,7 @@ struct ParityFixtureVectorTests {
     @Test func bucketing() throws {
         for (index, entry) in try ParityFixture.section(\.bucketing).enumerated() {
             #expect(
-                Bucketing.bucket(experimentId: entry.experimentId, userId: entry.userId) == entry.bucket,
+                Bucketing.bucket(bucketingExperimentId: entry.experimentId, userId: entry.userId) == entry.bucket,
                 "entry \(index)")
         }
     }
@@ -33,6 +33,7 @@ struct ParityFixtureVectorTests {
                 let config = try AssignmentConfig.parse(entry.raw)
                 #expect(entry.valid, "entry \(index)")
                 #expect(sameUnits(config.experimentId, entry.experimentId), "entry \(index)")
+                #expect(sameUnits(config.bucketingExperimentId, entry.bucketingExperimentId), "entry \(index)")
                 #expect(config.meticaPercentageBasisPoints == entry.meticaPercentageBasisPoints, "entry \(index)")
                 #expect(config.enabled == entry.enabled, "entry \(index)")
             } catch {

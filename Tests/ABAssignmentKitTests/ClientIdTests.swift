@@ -183,6 +183,8 @@ extension SharedEngineSuite {
             #expect(event.payload["assignment_user_id"] == .string(userId))
             #expect(event.payload["activity_date_utc"] == .string("2026-10-16"))
             #expect(event.payload["metica_percentage"] == nil)
+            #expect(event.payload["bucketing_experiment_id"] == nil)
+            #expect(event.payload["bucket"] == nil)
             #expect(event.payload["error"] == nil)
 
             let sent = try #require(h.sentNamed("upliftAssignment").first)

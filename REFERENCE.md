@@ -63,8 +63,12 @@ Firebase Remote Config mapping (the game owns this; the library has no Firebase 
 
 - `ABAssignment.Group`: `.metica`, `.baseline` or `.unassigned`.
   `label` is `metica`, `baseline` or `unassigned`.
-- `bucket = uint64_be(SHA256(UTF8(experiment_id + ":" + user_id))[0..8]) % 10000`; `group = bucket < metica_percentage × 100 ? .metica : .baseline`.
-  The salt is the full `experiment_id`, so the group is a pure function of `(user_id, experiment_id)`, and the same pair gives the same group in the Unity and iOS libraries.
+- `bucket = uint64_be(SHA256(UTF8(bucketing_experiment_id + ":" + user_id))[0..8]) % 10000`; `group = bucket < metica_percentage × 100 ? .metica : .baseline`.
+  The salt is `bucketing_experiment_id`, which is the full `experiment_id` unless the value sets another one, so the group is a pure function of `(user_id, bucketing_experiment_id, metica_percentage)`, and the same inputs give the same group in the Unity and iOS libraries.
+- **Percentage change that keeps the buckets (ramp):** a new `experiment_id` whose `bucketing_experiment_id` is the published value's `bucketing_experiment_id`, or the published `experiment_id` on the first ramp, gives every device the bucket it already has.
+  A higher percentage then moves only Baseline devices with a bucket between the old and the new share to Metica; no Metica device moves to Baseline.
+  A lower percentage moves only Metica devices between the two shares to Baseline.
+  Without `bucketing_experiment_id` a new `experiment_id` is an independent draw for every device.
 - **When the group is decided:** on first need.
   It uses a valid Firebase value received earlier in this session (`remote_this_session`), otherwise the value cached from an earlier session (`cached_remote`).
   With neither, the session is `.unassigned` (`unassigned_waiting`): the game runs its own ad code, and a value that arrives later is cached and applies from the next session.
@@ -97,7 +101,7 @@ Every event also carries `consent_status` (`unknown`, `granted`, `denied`), the 
 
 | Event | When | Fields |
 |---|---|---|
-| `upliftAssignment` | once per session when the group is decided (client-managed: when the game reports it); after that on a new UTC day while in the foreground or when the app becomes active, once per experiment and day; when a custom id is added or changed with `addCustomUserId`; client-managed: when the provider user id becomes known or changes | `experiment_id`, `group`, `metica_route`, `metica_percentage` (always a double, e.g. `50.0`; not when unassigned or client-managed), `config_source` (`remote_this_session`, `cached_remote`, `unassigned_waiting`, `unassigned_error`, `client_managed`), `session_id`, `activity_date_utc`, `custom_user_ids` (when any; `source=id` pairs, URL-encoded, sorted, comma separated; only whole pairs that fit in 200 characters, each pair left out logged as an error naming its source), `error` (only when unassigned, never empty), `assignment_user_id` and `provider_user_id` (client-managed only; `provider_user_id` once known) |
+| `upliftAssignment` | once per session when the group is decided (client-managed: when the game reports it); after that on a new UTC day while in the foreground or when the app becomes active, once per experiment and day; when a custom id is added or changed with `addCustomUserId`; client-managed: when the provider user id becomes known or changes | `experiment_id`, `group`, `metica_route`, `metica_percentage` (always a double, e.g. `50.0`; not when unassigned or client-managed), `bucketing_experiment_id` (the id that salts the bucket: the value's `bucketing_experiment_id`, else `experiment_id`; not when unassigned or client-managed), `bucket` (integer, 0 to 9999; not when unassigned or client-managed), `config_source` (`remote_this_session`, `cached_remote`, `unassigned_waiting`, `unassigned_error`, `client_managed`), `session_id`, `activity_date_utc`, `custom_user_ids` (when any; `source=id` pairs, URL-encoded, sorted, comma separated; only whole pairs that fit in 200 characters, each pair left out logged as an error naming its source), `error` (only when unassigned, never empty), `assignment_user_id` and `provider_user_id` (client-managed only; `provider_user_id` once known) |
 | `upliftConfigFetch` | once per cold start when the game reports the fetch, or after 10 s with `timeout`; at most one more if a result arrives after the timeout | `rc_received`, `fetch_status` (`success`, `invalid`, `missing`, `fetch_failed`, `activation_failed`, `timeout`), `fetch_latency_ms`, `session_id`, `activity_date_utc`, `error` (when given or invalid) |
 | `upliftAdsInit` | when the game reports a terminal stage; `pending_timeout` 30 s after `.started` without one, then at most one more; after `skipped_low_memory`, one later `.started` plus its outcome (or `pending_timeout`) is sent as a second row, once per session | `session_id`, `experiment_id`, `group`, `network`, `outcome` (`success`, `failed`, `pending_timeout`, `skipped_low_memory`), `elapsed_ms`, `activity_date_utc`, `metica_internal_group` and `forced_holdout` (success only, when given), `error` (failed only) |
 | `upliftCustomIdMapping` | when the game calls `reportCustomId`, once per distinct pair per session | `assignment_user_id`, `custom_id`, `custom_id_source` (when given), `session_id`, `activity_date_utc` |
@@ -399,6 +403,7 @@ The compiler rejects a call from another thread, so there is no runtime thread c
 | `studio_mygame-20261016-90` | `6c0f2b0e9d6a4f7f8a0c1d2e3f405162` | 4386 |
 
 The percentage is the last `-` segment of `experiment_id`.
+With `bucketing_experiment_id` set, the bucket is the one in this table for that id.
 
 ## Tests
 
@@ -433,8 +438,9 @@ JSON Schema: [`metica_assignment.schema.json`](https://github.com/meticalabs/ab-
 
 | Field | Type | Rules |
 |---|---|---|
-| `experiment_id` | string, required | Format `<studio>_<game>-<datestamp>-<metica_percentage>`, e.g. `studio_mygame-20261016-50` at 50 %. Pattern `^[a-z0-9._]{1,64}-([0-9]{8})-(100\|[1-9]?[0-9](?:\.[0-9]?[1-9])?)\z` (at most 79 characters; `\z` means a trailing newline is rejected). The game segment is `<studio>_<game>`, lower case, with no `-` (the pattern also accepts `.`, so package-id style segments stay valid). The datestamp is a real UTC calendar date `YYYYMMDD`. The percentage segment is in canonical form: no leading zeros, no trailing decimal zeros, at most two decimals (`50`, `12.5`, `0.05`, `100`; not `050`, `50.0`, `12.50`). **The percentage segment must equal `metica_percentage`** (compared in basis points). The id is also the hash salt. |
+| `experiment_id` | string, required | Format `<studio>_<game>-<datestamp>-<metica_percentage>`, e.g. `studio_mygame-20261016-50` at 50 %. Pattern `^[a-z0-9._]{1,64}-([0-9]{8})-(100\|[1-9]?[0-9](?:\.[0-9]?[1-9])?)\z` (at most 79 characters; `\z` means a trailing newline is rejected). The game segment is `<studio>_<game>`, lower case, with no `-` (the pattern also accepts `.`, so package-id style segments stay valid). The datestamp is a real UTC calendar date `YYYYMMDD`. The percentage segment is in canonical form: no leading zeros, no trailing decimal zeros, at most two decimals (`50`, `12.5`, `0.05`, `100`; not `050`, `50.0`, `12.50`). **The percentage segment must equal `metica_percentage`** (compared in basis points). The id is also the hash salt, unless `bucketing_experiment_id` is set. |
 | `metica_percentage` | number, required | Share of devices assigned to the Metica group under this `experiment_id`, 0 to 100, at most two decimals. Because it is part of the id, changing it means publishing a new `experiment_id`. |
+| `bucketing_experiment_id` | string, optional | The hash salt instead of `experiment_id`: the id of an earlier experiment whose buckets this one keeps. Same format rules as `experiment_id`; its percentage segment is not compared with `metica_percentage`. Leave it out to draw every device again. A chain of percentage changes keeps the id of the first experiment. |
 | `enabled` | bool, required | Kill switch. `false`: no device routes ads to Metica, from the session in which the value arrives (if it arrives before the group is needed) or else from the next session. The assigned group and the labels do not change. It may change under the same `experiment_id`. |
 
 There is no schema version and no config version.

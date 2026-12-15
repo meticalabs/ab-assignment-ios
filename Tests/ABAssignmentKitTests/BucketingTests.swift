@@ -18,7 +18,7 @@ struct BucketingTests {
 
     @Test(arguments: readmeVectors)
     func matchesPublishedTestVectors(experimentId: String, userId: String, expectedBucket: Int) {
-        #expect(Bucketing.bucket(experimentId: experimentId, userId: userId) == expectedBucket)
+        #expect(Bucketing.bucket(bucketingExperimentId: experimentId, userId: userId) == expectedBucket)
     }
 
     @Test(arguments: [
@@ -31,7 +31,7 @@ struct BucketingTests {
         var metica = 0
         var ranges = [Int](repeating: 0, count: 100)
         for index in 0..<users {
-            let bucket = Bucketing.bucket(experimentId: experimentId, userId: "user-\(index)")
+            let bucket = Bucketing.bucket(bucketingExperimentId: experimentId, userId: "user-\(index)")
             ranges[bucket / 100] += 1
             if Bucketing.group(bucket: bucket, meticaPercentageBasisPoints: percentageBasisPoints) == .metica {
                 metica += 1
@@ -60,8 +60,8 @@ struct BucketingTests {
     @Test func zeroAndHundredPercentAssignEveryone() {
         for index in 0..<1000 {
             let user = "user-\(index)"
-            let zeroBucket = Bucketing.bucket(experimentId: "g-20261016-0", userId: user)
-            let hundredBucket = Bucketing.bucket(experimentId: "g-20261016-100", userId: user)
+            let zeroBucket = Bucketing.bucket(bucketingExperimentId: "g-20261016-0", userId: user)
+            let hundredBucket = Bucketing.bucket(bucketingExperimentId: "g-20261016-100", userId: user)
             #expect(Bucketing.group(bucket: zeroBucket, meticaPercentageBasisPoints: 0) == .baseline)
             #expect(Bucketing.group(bucket: hundredBucket, meticaPercentageBasisPoints: 10000) == .metica)
         }
@@ -69,12 +69,15 @@ struct BucketingTests {
 
     @Test func bucketHashesTheUTF8OfExperimentIdColonUserId() {
         #expect(
-            Bucketing.bucket(experimentId: "a:b", userId: "c") == Bucketing.bucket(experimentId: "a", userId: "b:c"))
+            Bucketing.bucket(bucketingExperimentId: "a:b", userId: "c")
+                == Bucketing.bucket(bucketingExperimentId: "a", userId: "b:c"))
         #expect(
-            Bucketing.bucket(experimentId: "g-20261016-50", userId: "\u{E9}")
-                != Bucketing.bucket(experimentId: "g-20261016-50", userId: "e\u{301}"))
+            Bucketing.bucket(bucketingExperimentId: "g-20261016-50", userId: "\u{E9}")
+                != Bucketing.bucket(bucketingExperimentId: "g-20261016-50", userId: "e\u{301}"))
         for index in 0..<1000 {
-            #expect((0..<Bucketing.bucketCount).contains(Bucketing.bucket(experimentId: "x", userId: "user-\(index)")))
+            #expect(
+                (0..<Bucketing.bucketCount).contains(
+                    Bucketing.bucket(bucketingExperimentId: "x", userId: "user-\(index)")))
         }
     }
 
@@ -88,13 +91,13 @@ struct BucketingTests {
         for index in 0..<10_000 {
             let user = "user-\(index)"
             let fullIdOld = Bucketing.group(
-                bucket: Bucketing.bucket(experimentId: oldId, userId: user), meticaPercentageBasisPoints: 5000)
+                bucket: Bucketing.bucket(bucketingExperimentId: oldId, userId: user), meticaPercentageBasisPoints: 5000)
             let fullIdNew = Bucketing.group(
-                bucket: Bucketing.bucket(experimentId: newId, userId: user), meticaPercentageBasisPoints: 9000)
+                bucket: Bucketing.bucket(bucketingExperimentId: newId, userId: user), meticaPercentageBasisPoints: 9000)
             if fullIdOld == .metica && fullIdNew == .baseline {
                 fullIdMeticaToBaseline += 1
             }
-            let shortSaltBucket = Bucketing.bucket(experimentId: saltWithoutPercentage, userId: user)
+            let shortSaltBucket = Bucketing.bucket(bucketingExperimentId: saltWithoutPercentage, userId: user)
             let shortSaltOld = Bucketing.group(bucket: shortSaltBucket, meticaPercentageBasisPoints: 5000)
             let shortSaltNew = Bucketing.group(bucket: shortSaltBucket, meticaPercentageBasisPoints: 9000)
             if shortSaltOld == .metica && shortSaltNew == .baseline {

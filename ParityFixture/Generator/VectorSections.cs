@@ -72,11 +72,13 @@ internal static class VectorSections {
             var entry = new JObject { ["raw"] = Text.ExpandedValue(raw), ["valid"] = valid };
             if (valid) {
                 entry["experiment_id"] = config.ExperimentId;
+                entry["bucketing_experiment_id"] = config.BucketingExperimentId;
                 entry["metica_percentage_basis_points"] = config.MeticaPercentageBasisPoints;
                 entry["enabled"] = config.Enabled;
                 entry["error"] = null;
             } else {
                 entry["experiment_id"] = null;
+                entry["bucketing_experiment_id"] = null;
                 entry["metica_percentage_basis_points"] = null;
                 entry["enabled"] = null;
                 entry["error"] = error;

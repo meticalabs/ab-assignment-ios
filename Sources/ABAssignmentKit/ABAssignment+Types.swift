@@ -140,6 +140,7 @@ extension ABAssignment {
         public let enabled: Bool
         /// The experiment in effect this session. Empty when unassigned, or when client-managed without one.
         public let experimentId: String
+        let bucketingExperimentId: String
         /// metica_percentage of the config in effect, in basis points (0...10000). 0 when unassigned or
         /// client-managed.
         public let meticaPercentageBasisPoints: Int
@@ -161,9 +162,9 @@ extension ABAssignment {
 
         static func unassigned(userId: String, sessionId: String, source: ConfigSource, error: String?) -> Assignment {
             Assignment(
-                group: .unassigned, runMetica: false, enabled: false, experimentId: "", meticaPercentageBasisPoints: 0,
-                bucket: -1, userId: userId, sessionId: sessionId, configSource: source, isNewAssignment: false,
-                error: TextRules.isNullOrEmpty(error) ? "unknown error" : error)
+                group: .unassigned, runMetica: false, enabled: false, experimentId: "", bucketingExperimentId: "",
+                meticaPercentageBasisPoints: 0, bucket: -1, userId: userId, sessionId: sessionId, configSource: source,
+                isNewAssignment: false, error: TextRules.isNullOrEmpty(error) ? "unknown error" : error)
         }
     }
 

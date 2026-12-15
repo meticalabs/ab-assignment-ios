@@ -66,7 +66,26 @@ struct AssignmentConfigTests {
         #expect(try AssignmentConfig.parse(json).enabled == false)
     }
 
+    @Test func bucketingExperimentIdDefaultsToTheExperimentId() throws {
+        #expect(
+            try AssignmentConfig.parse(Self.config(Self.game + "50", "50")).bucketingExperimentId == Self.game + "50")
+    }
+
+    @Test func acceptsBucketingExperimentIdOfAnEarlierExperiment() throws {
+        let json =
+            "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,"
+            + "\"bucketing_experiment_id\":\"" + Self.game + "50\"}"
+        let parsed = try AssignmentConfig.parse(json)
+        #expect(parsed.experimentId == "studio_mygame-20261020-90")
+        #expect(parsed.bucketingExperimentId == Self.game + "50")
+        #expect(parsed.meticaPercentageBasisPoints == 9000)
+    }
+
     @Test(arguments: [
+        "{\"experiment_id\":\"\(game)90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":50}",
+        "{\"experiment_id\":\"\(game)90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":null}",
+        "{\"experiment_id\":\"\(game)90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"\"}",
+        "{\"experiment_id\":\"\(game)90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20261016\"}",
         "{\"metica_percentage\":50,\"enabled\":true}",
         "{\"experiment_id\":\"\(game)50\",\"enabled\":true}",
         "{\"experiment_id\":\"\(game)50\",\"metica_percentage\":50}",
