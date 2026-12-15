@@ -332,7 +332,7 @@ Each event has exactly these fields, and nothing else:
 
 `appVersion` is read once at session start from the main bundle and stored with each queued event (`app_version` in `metica_assignment_queue_v1`), so an event keeps the version of the build that logged it, even when a later build sends it.
 It is left out when the key is missing or empty, and cut at 200 UTF-16 code units like a payload string.
-The Metica SDK sends the same field on its own events, so all of them can be split by build.
+The Metica SDK sends the same field on its own events, so its events can be split by build too.
 Listeners added with `addEventListener(_:)` do not get it.
 
 No library or SDK version, no build number, no device fields (model, manufacturer, OS version or build, phone/tablet, memory, locale, time zone, country) and no advertising or vendor id (IDFA, IDFV).
