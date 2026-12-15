@@ -100,6 +100,7 @@ enum AssignmentLog {
         handler.get()(.error, prefix + message)
     }
 
+    // Public, so the lines show in device logs; messages must therefore never contain a user id or custom id.
     private static func writeToSystemLog(_ level: Level, _ message: String) {
         switch level {
         case .info:

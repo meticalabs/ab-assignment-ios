@@ -125,6 +125,36 @@ extension SharedEngineSuite {
             #expect(h.warnings.contains { $0.contains("cleartext http") }, "http is warned about")
         }
 
+        // Unity: IngestTests.ASameAppDomainChangeSendsTheQueuedEventsToTheNewHost
+        @Test func aSameAppDomainChangeSendsTheQueuedEventsToTheNewHost() throws {
+            let h = Harness()
+            h.transport.autoStatus = nil
+            h.newBareProcess()
+            ABAssignment.initialize(
+                try ABAssignment.Options(appId: H.appId, apiKey: H.apiKey, customDomain: "events.example.com"))
+            ABAssignment.reportRemoteConfig(.fetchFailed, value: nil, error: "offline")
+            let eventId = try #require(h.transport.last.events[0]["eventId"]?.string)
+            #expect(h.transport.last.url.hasPrefix("https://events.example.com/ingest/v1/events?appId=testApp&"))
+            h.transport.last.fail()
+
+            h.transport.requests.removeAll()
+            h.newBareProcess()
+            ABAssignment.initialize(
+                try ABAssignment.Options(appId: H.appId, apiKey: H.apiKey, customDomain: "http://localhost:8080"))
+            #expect(h.transport.last.url.hasPrefix("http://localhost:8080/ingest/v1/events?appId=testApp&"))
+            #expect(h.transport.last.events[0]["eventId"]?.string == eventId, "the same event, on the new host")
+            h.transport.last.fail()
+
+            h.transport.autoStatus = 202
+            h.transport.requests.removeAll()
+            h.newBareProcess()
+            ABAssignment.initialize(ABAssignment.Options(appId: H.appId, apiKey: H.apiKey))
+            #expect(h.transport.requests[0].url.hasPrefix(H.prodEvents + "?appId=testApp&"))
+            #expect(h.transport.requests[0].events[0]["eventId"]?.string == eventId)
+            #expect(h.storedQueue().isEmpty)
+            #expect(h.errors.isEmpty)
+        }
+
         @Test func invalidCustomDomainThrowsAndSendsNothingAndACorrectedCallWorks() throws {
             let h = Harness()
             h.newBareProcess()
@@ -433,6 +463,31 @@ extension SharedEngineSuite {
             let resent = try #require(h.transport.last.events.first)
             #expect(resent["eventId"] == first["eventId"])
             #expect(resent["eventTime"] == first["eventTime"])
+            #expect(h.storedQueue().isEmpty)
+        }
+
+        // Unity: IngestTests.AFailedQueueReadKeepsTheStoredEventsForTheNextSession. UserDefaults reads cannot throw, so
+        // on iOS only a store that throws reaches this path.
+        @Test func aFailedQueueReadKeepsTheStoredEventsForTheNextSession() throws {
+            let h = Harness()
+            h.transport.autoStatus = 503
+            h.startSessionCached(H.configA())
+            let storedEventId = try #require(h.transport.last.events[0]["eventId"]?.string)
+            let stored = h.store.values[EventQueue.storeKey]
+
+            h.transport.autoStatus = 202
+            h.transport.requests.removeAll()
+            h.store.failKey = EventQueue.storeKey
+            h.startSession()
+            #expect(h.errors.contains { $0.contains("Loading the stored event queue failed") })
+            #expect(h.transport.requests.count == 1, "this session's event is still sent")
+            #expect(h.transport.last.events[0]["eventId"]?.string != storedEventId)
+            #expect(h.store.values[EventQueue.storeKey] == stored, "the stored queue is not overwritten")
+
+            h.store.failKey = nil
+            h.transport.requests.removeAll()
+            h.newProcess()
+            #expect(h.transport.allEvents.contains { $0["eventId"]?.string == storedEventId })
             #expect(h.storedQueue().isEmpty)
         }
 

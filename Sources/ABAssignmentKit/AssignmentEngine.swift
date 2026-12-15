@@ -120,7 +120,9 @@ final class AssignmentEngine {
         do {
             try queue.load(newIdentity: newEventIdentity)
         } catch {
-            AssignmentLog.error("Loading the stored event queue failed: " + Self.errorText(error))
+            AssignmentLog.error(
+                "Loading the stored event queue failed; it is kept for the next session, and this session's events are "
+                    + "sent but not stored: " + Self.errorText(error))
         }
         driver = makeDriver(self)
     }
@@ -150,7 +152,7 @@ final class AssignmentEngine {
         AssignmentLog.info(
             "Group " + result.label + ", route " + (result.runMetica ? "metica" : "own") + ", experiment \""
                 + result.experimentId + "\", source \"" + result.configSource.rawValue + "\", bucket "
-                + String(result.bucket) + ", user " + result.userId)
+                + String(result.bucket))
         if !sender.isConfigured {
             AssignmentLog.warning("ABAssignment.Initialize has not been called yet; events are queued until it is.")
         }
@@ -298,8 +300,7 @@ final class AssignmentEngine {
                     return
                 }
                 self.providerUserId = providerUserId
-                AssignmentLog.info(
-                    "Provider user id " + providerUserId + " reported; sending " + Self.assignmentEvent + " with it.")
+                AssignmentLog.info("Provider user id reported; sending " + Self.assignmentEvent + " with it.")
                 try emitAssignment()
                 return
             }
@@ -310,9 +311,11 @@ final class AssignmentEngine {
                 configSource: .clientManaged, isNewAssignment: false, error: nil)
             current = reported
             lastSeenUtcDay = UTCTime.day(clock.utcNow)
-            AssignmentLog.info(
-                "Client-managed group " + reported.label + ", experiment \"" + experiment + "\", provider user "
-                    + (providerUserId ?? "not known yet") + ", user " + sessionUserId)
+            var message = "Client-managed group " + reported.label + ", experiment \"" + experiment + "\""
+            if providerUserId == nil {
+                message += ", provider user id not known yet"
+            }
+            AssignmentLog.info(message)
             if !sender.isConfigured {
                 AssignmentLog.warning("ABAssignment.Initialize has not been called yet; events are queued until it is.")
             }
@@ -697,7 +700,13 @@ final class AssignmentEngine {
         payload.set(.string(result.configSource.rawValue), forKey: "config_source")
         payload.set(.string(result.sessionId), forKey: "session_id")
         payload.set(.string(date), forKey: "activity_date_utc")
-        let customIds = TextRules.encodeCustomIds(try loadCustomIds())
+        let (customIds, leftOutSources) = TextRules.encodeCustomIds(try loadCustomIds())
+        // One line per source, with the same text as the Unity and Android libraries.
+        for source in leftOutSources {
+            AssignmentLog.error(
+                "Custom user id \"" + source + "\" was left out of custom_user_ids: it does not fit in "
+                    + String(EventValidation.maxStringLength) + " characters with the other ids.")
+        }
         if !customIds.isEmpty {
             payload.set(.string(customIds), forKey: "custom_user_ids")
         }

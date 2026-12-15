@@ -355,6 +355,11 @@ internal sealed class Scenario {
 
     private void OnPost(string url, string apiKey, string body) {
         try {
+            // Events are normally registered when the queue is stored; a session whose queue read failed stores
+            // nothing, so its events are first seen here.
+            foreach (Match match in Uuid.Matches(body)) {
+                Register("event", match.Value);
+            }
             _step.Requests.Add(new JObject { ["url"] = url, ["api_key"] = apiKey, ["body"] = body });
         } catch (Exception e) {
             _callbackFailure = "transport hook failed: " + e;

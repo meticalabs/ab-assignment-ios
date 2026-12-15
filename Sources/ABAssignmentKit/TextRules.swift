@@ -63,10 +63,26 @@ enum TextRules {
         percentEncode(Array(trim(text).utf8), keeping: isQuerySafe)
     }
 
-    static func encodeCustomIds(_ ids: OrderedFields<String>) -> String {
-        ids.entries.sorted { ordinalLess($0.key, $1.key) }
-            .map { escapeDataString($0.key) + "=" + escapeDataString($0.value) }
-            .joined(separator: ",")
+    /// source=id pairs, URL-encoded, sorted by source, comma separated; empty when none. At most 200 characters (the
+    /// payload string limit): a pair that does not fit is left out whole and its source is returned in
+    /// `leftOutSources`, so no id is ever cut.
+    static func encodeCustomIds(_ ids: OrderedFields<String>) -> (encoded: String, leftOutSources: [String]) {
+        var encoded = ""
+        var leftOutSources: [String] = []
+        let pairs = ids.entries.sorted { ordinalLess($0.key, $1.key) }
+        for (source, id) in pairs {
+            let pair = escapeDataString(source) + "=" + escapeDataString(id)
+            var joined = pair
+            if !encoded.isEmpty {
+                joined = encoded + "," + pair
+            }
+            if utf16Length(joined) <= EventValidation.maxStringLength {
+                encoded = joined
+            } else {
+                leftOutSources.append(source)
+            }
+        }
+        return (encoded, leftOutSources)
     }
 
     static func guidN(_ uuid: UUID) -> String {

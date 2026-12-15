@@ -446,17 +446,19 @@ xcrun simctl spawn booted log stream --level info --predicate 'subsystem == "com
 |---|---|
 | `initialize` was called | `Events go to Metica ingestion at https://api-global-gateway.prod-eu.metica.com for app <your app id>.` (your own domain if you set `customDomain`) |
 | Firebase value arrived in time | `Remote config "<experiment_id>" received before the group was needed; it applies to this session.` |
-| Group decided, fresh install online | `Group metica, route metica, experiment "<experiment_id>", source "remote_this_session", bucket <n>, user <ABAssignment.userId>` (or `Group baseline, route own, ...`) |
+| Group decided, fresh install online | `Group metica, route metica, experiment "<experiment_id>", source "remote_this_session", bucket <n>` (or `Group baseline, route own, ...`) |
 | Second launch | The same group; `source "cached_remote"`, or `"remote_this_session"` if Firebase answered before ads started |
-| Firebase not answered yet when ads start | `Group unassigned, route own, experiment "", source "unassigned_waiting", bucket -1, user <ABAssignment.userId>`. The game uses its own ad code this session; the next session gets a group. |
+| Firebase not answered yet when ads start | `Group unassigned, route own, experiment "", source "unassigned_waiting", bucket -1`. The game uses its own ad code this session; the next session gets a group. |
 | Events reach Metica | `Sent <n> event(s) to Metica (HTTP 202, route ga).` on both routes (`ga` is the main host, `relay` the fallback; `primary` with a custom domain) |
 | Wrong app id or API key | Error: `Metica ingestion rejected <n> event(s) with HTTP 401; they were dropped. Check the app id and API key.` (or 403). Fix the values passed to `initialize`. |
 | `initialize` missing | Warning, when the group is decided: `ABAssignment.Initialize has not been called yet; events are queued until it is.` |
 | Ads shown | The placement in your ad logs starts with `metica|` or `baseline|` |
 | Ad revenue has a user id | In AppLovin's user-level revenue report, rows of both groups have a User ID |
-| Client-managed group reported ([client-managed assignment](#client-managed-assignment)) | `Client-managed group metica, experiment "", provider user <your id, or: not known yet>, user <ABAssignment.userId>` |
+| Client-managed group reported ([client-managed assignment](#client-managed-assignment)) | `Client-managed group metica, experiment ""` (with `, provider user id not known yet` when you passed no provider id) |
 
 The log texts are the same as in the Unity library, including the Unity API names in them.
+No line contains `ABAssignment.userId` or an id your game passes, because log lines are public in the device log.
+To see an event's fields, use the event listener from [3.1](#31-app-start).
 
 To test a fresh install, delete the app from the device or simulator (on a simulator: `xcrun simctl uninstall booted <your.bundle.id>`).
 This also creates a new user id, so the device may land in the other group.
@@ -525,6 +527,7 @@ The event is already queued for Metica before listeners run.
 
 **What happens offline?**
 Events stay in a queue on the device while it is offline or Metica cannot be reached, and are sent later with retries.
+A queued event keeps its ids (`ABAssignment.userId` and any id your game passed) on the device until it leaves the queue.
 The queue holds at most 100 events; beyond that the oldest are dropped.
 A 4xx answer other than 408 or 429 (for example a wrong API key) drops the batch with an error log.
 
@@ -666,7 +669,7 @@ Other deliberate differences:
   Swift uses a main-queue timer every 250 ms while the app is active, plus the `UIApplication` notifications when the app resigns or becomes active.
   A Unity player does not run in a background launch; a Swift session can start there, but the timer waits until the app is active.
 - **Debug builds.**
-  Swift's debug-only behaviour (`setDebugOverride`, request body logging) is active in `DEBUG` builds; Unity's in the Editor and development builds.
+  Swift's debug-only behaviour (`setDebugOverride`, a log line per request with the host and event names) is active in `DEBUG` builds; Unity's in the Editor and development builds.
 - **Platform.**
   Swift always sends with `platform` `ios`, from devices and simulators.
 - **App version.**

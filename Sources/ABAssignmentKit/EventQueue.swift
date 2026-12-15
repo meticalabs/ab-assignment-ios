@@ -32,6 +32,9 @@ final class EventQueue {
 
     private let store: KeyValueStore
     private var events: [QueuedEvent] = []
+    // Reading the stored queue threw this session. Nothing is written then, so the events stored by earlier sessions
+    // are not overwritten and load in the next session.
+    private var readFailed = false
 
     init(store: KeyValueStore) {
         self.store = store
@@ -43,7 +46,13 @@ final class EventQueue {
     /// gets `newIdentity()`. The device fields stored by Unity 1.0.0 ("env") are ignored.
     func load(newIdentity: () -> EventIdentity) throws {
         events.removeAll()
-        let stored = try store.string(forKey: Self.storeKey)
+        let stored: String?
+        do {
+            stored = try store.string(forKey: Self.storeKey)
+        } catch {
+            readFailed = true
+            throw error
+        }
         guard let stored, !stored.isEmpty else {
             return
         }
@@ -155,7 +164,11 @@ final class EventQueue {
         return values
     }
 
+    // Each event keeps its user id and full payload, game-supplied ids included, until it leaves the queue.
     private func persist() {
+        if readFailed {
+            return
+        }
         let items = events.map { event -> JSONValue in
             .object([
                 Self.nameField: .string(event.name),

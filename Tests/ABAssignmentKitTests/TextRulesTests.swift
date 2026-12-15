@@ -118,8 +118,8 @@ struct TextRulesTests {
 
     @Test func customIdsAreSortedByOrdinalAndEscaped() {
         let ids: OrderedFields<String> = ["player": "p 1", "Device": "d,1", "\u{E9}": "x", "a=b": ""]
-        #expect(TextRules.encodeCustomIds(ids) == "Device=d%2C1,a%3Db=,player=p%201,%C3%A9=x")
-        #expect(TextRules.encodeCustomIds([:]) == "")
+        #expect(TextRules.encodeCustomIds(ids).encoded == "Device=d%2C1,a%3Db=,player=p%201,%C3%A9=x")
+        #expect(TextRules.encodeCustomIds([:]).encoded == "")
     }
 
     @Test func guidFormatsAreLowercase() throws {

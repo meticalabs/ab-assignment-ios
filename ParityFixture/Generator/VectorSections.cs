@@ -125,7 +125,11 @@ internal static class VectorSections {
                 ids.Add(source, id);
                 pairs.Add(new JArray(source, id));
             }
-            output.Add(new JObject { ["pairs"] = pairs, ["encoded"] = AssignmentEngine.EncodeCustomIds(ids) });
+            var omittedSources = new List<string>();
+            string encoded = AssignmentEngine.EncodeCustomIds(ids, omittedSources);
+            output.Add(new JObject {
+                ["pairs"] = pairs, ["encoded"] = encoded, ["omitted_sources"] = new JArray(omittedSources)
+            });
         }
         return output;
     }

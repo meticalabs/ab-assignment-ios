@@ -14,6 +14,36 @@ extension SharedEngineSuite {
             ABAssignment.setAssignmentMode(.clientManaged)
         }
 
+        // MARK: log lines
+
+        // Unity: ClientIdTests.LogsNeverContainPlayerIdsOrRequestContents
+        @Test func logsNeverContainPlayerIdsOrRequestContents() {
+            let h = Harness()
+            h.setUserId("stable-user-7")
+            newClientManagedProcess(h)
+            ABAssignment.reportClientAssignment(group: .metica, providerUserId: nil)
+            ABAssignment.reportClientAssignment(group: .metica, providerUserId: Self.providerId)
+            ABAssignment.reportCustomId("custom-id-9", source: "login")
+            h.startSessionCached(H.configA())
+            ABAssignment.addCustomUserId(source: "device", id: "linked-id-3")
+            h.platform = nil
+            h.startSession()
+
+            let infos = h.logs.all.filter { $0.level == .info }.map(\.text)
+            #expect(
+                infos.contains(
+                    "[ABAssignment] Client-managed group metica, experiment \"\", provider user id not known yet"))
+            #expect(infos.contains("[ABAssignment] Provider user id reported; sending upliftAssignment with it."))
+            let bucket = "bucket " + String(ABAssignment.current.bucket)
+            #expect(infos.contains { $0.hasPrefix("[ABAssignment] Group ") && $0.hasSuffix(bucket) })
+            let post = "[ABAssignment] POST " + H.prodEvents + ", 1 event(s): "
+            #expect(infos.contains { $0.hasPrefix(post) })
+            #expect(infos.contains("[ABAssignment] Not sent on this platform: 1 event(s): upliftAssignment"))
+            for id in ["stable-user-7", Self.providerId, "custom-id-9", "linked-id-3", "userId=", "customPayload"] {
+                #expect(!h.logs.all.contains { $0.text.contains(id) }, "\(id) must not be in any log line")
+            }
+        }
+
         // MARK: reportCustomId: upliftCustomIdMapping
 
         @Test func customIdSendsOneMappingEventWithDocumentedFieldsAndEnvelope() throws {

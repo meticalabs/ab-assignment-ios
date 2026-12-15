@@ -97,7 +97,7 @@ Every event also carries `consent_status` (`unknown`, `granted`, `denied`), the 
 
 | Event | When | Fields |
 |---|---|---|
-| `upliftAssignment` | once per session when the group is decided (client-managed: when the game reports it); after that on a new UTC day while in the foreground or when the app becomes active, once per experiment and day; when a custom id is added or changed with `addCustomUserId`; client-managed: when the provider user id becomes known or changes | `experiment_id`, `group`, `metica_route`, `metica_percentage` (always a double, e.g. `50.0`; not when unassigned or client-managed), `config_source` (`remote_this_session`, `cached_remote`, `unassigned_waiting`, `unassigned_error`, `client_managed`), `session_id`, `activity_date_utc`, `custom_user_ids` (when any; `source=id` pairs, URL-encoded, sorted, comma separated), `error` (only when unassigned, never empty), `assignment_user_id` and `provider_user_id` (client-managed only; `provider_user_id` once known) |
+| `upliftAssignment` | once per session when the group is decided (client-managed: when the game reports it); after that on a new UTC day while in the foreground or when the app becomes active, once per experiment and day; when a custom id is added or changed with `addCustomUserId`; client-managed: when the provider user id becomes known or changes | `experiment_id`, `group`, `metica_route`, `metica_percentage` (always a double, e.g. `50.0`; not when unassigned or client-managed), `config_source` (`remote_this_session`, `cached_remote`, `unassigned_waiting`, `unassigned_error`, `client_managed`), `session_id`, `activity_date_utc`, `custom_user_ids` (when any; `source=id` pairs, URL-encoded, sorted, comma separated; only whole pairs that fit in 200 characters, each pair left out logged as an error naming its source), `error` (only when unassigned, never empty), `assignment_user_id` and `provider_user_id` (client-managed only; `provider_user_id` once known) |
 | `upliftConfigFetch` | once per cold start when the game reports the fetch, or after 10 s with `timeout`; at most one more if a result arrives after the timeout | `rc_received`, `fetch_status` (`success`, `invalid`, `missing`, `fetch_failed`, `activation_failed`, `timeout`), `fetch_latency_ms`, `session_id`, `activity_date_utc`, `error` (when given or invalid) |
 | `upliftAdsInit` | when the game reports a terminal stage; `pending_timeout` 30 s after `.started` without one, then at most one more; after `skipped_low_memory`, one later `.started` plus its outcome (or `pending_timeout`) is sent as a second row, once per session | `session_id`, `experiment_id`, `group`, `network`, `outcome` (`success`, `failed`, `pending_timeout`, `skipped_low_memory`), `elapsed_ms`, `activity_date_utc`, `metica_internal_group` and `forced_holdout` (success only, when given), `error` (failed only) |
 | `upliftCustomIdMapping` | when the game calls `reportCustomId`, once per distinct pair per session | `assignment_user_id`, `custom_id`, `custom_id_source` (when given), `session_id`, `activity_date_utc` |
@@ -112,10 +112,11 @@ Deadlines are checked by the library's timer every 250 ms, so they fire only whi
 | `session_id` | payload | new per cold start |
 | `eventId` | event | new per event, the same on every retry |
 | `experiment_id` | payload | from the Firebase value; client-managed: the game's optional label, else empty |
-| `custom_id` | `upliftCustomIdMapping` | as passed to `reportCustomId`; not stored |
-| `provider_user_id` | client-managed `upliftAssignment` | as passed to `reportClientAssignment`; left out until the game passes one; kept for the session only |
+| `custom_id` | `upliftCustomIdMapping` | as passed to `reportCustomId`; stored only in the queued event, until it leaves the queue |
+| `provider_user_id` | client-managed `upliftAssignment` | as passed to `reportClientAssignment`; left out until the game passes one; kept in memory for the session only, and stored in each queued `upliftAssignment` until it leaves the queue |
 
 `assignment_user_id` repeats the event `userId` inside the payload of `upliftCustomIdMapping` and client-managed `upliftAssignment`, next to the game-supplied id.
+The queue (`metica_assignment_queue_v1`) stores each unsent event with its `userId` and full payload, so every id an event carries stays on the device until the event leaves the queue: when ingestion accepts it (2xx), when it rejects it (a 4xx other than 408 and 429), or when 100 newer events push it out (see [Delivery to Metica](#delivery-to-metica)).
 None of these ids are derived from one another.
 Game-supplied ids are sent as given whatever `consent_status` is, so games must not pass personal data such as email addresses; an opaque or hashed id is fine.
 
@@ -276,7 +277,7 @@ It carries only the fields the uplift analysis needs:
 - Body `{"events":[...]}`, at most 10 events per request.
   The body is byte for byte the one the Unity library builds for the same events.
 - Ingestion answers `202` before it validates the body, so the library applies the SDK's rules before queueing: event name camelCase letters only, flat payload of at most 100 keys, no nested objects or arrays, finite numbers.
-  Strings longer than 200 characters are cut to 200, ending in `...[truncated]`.
+  Strings longer than 200 characters are cut to 200, ending in `...[truncated]`; `custom_user_ids` instead leaves out the pairs that do not fit whole.
   An event that breaks a rule is logged as an error and not sent.
 - One request at a time, oldest events first.
   An event leaves the persisted queue (`metica_assignment_queue_v1`, at most 100 events, oldest dropped first) only when ingestion answers 2xx, or a 4xx other than 408 and 429; a 401/403 (wrong key) or other 4xx is logged as an error and the batch is dropped, as the SDK does.
@@ -284,12 +285,14 @@ It carries only the fields the uplift analysis needs:
   Retries run from the timer, so only while the app is active.
   The queue is also sent when the app is about to become inactive (it goes to the background or loses focus).
 - If the app is killed while a request is in flight, the batch is sent again on the next start with the same `eventId`s.
+- If reading the stored queue fails at session start, it is left as it is for a later session; that session's events are sent but not stored, as in Unity.
+  `UserDefaults` reads do not fail, so on iOS this only applies to a store that can throw (the tests use one).
 - Metica production only: after two sends in a row without an HTTP answer, or one timeout, requests move to `https://relay.prod-eu.metica.com`, as in the SDK.
   A 5xx from the relay counts as no answer.
   A custom domain has no relay (see below).
 - Events logged before `initialize` wait in the queue.
   Events are sent from devices and simulators.
-  Debug builds log each request URL and body at Info level (never the key).
+  Debug builds log each request at Info level with the host, the number of events and their names; never the URL query, the body or the key, because the query and body carry the user id and custom ids.
 
 #### Custom domain (dedicated clusters)
 
@@ -378,7 +381,7 @@ The compiler rejects a call from another thread, so there is no runtime thread c
 ## Persistence (UserDefaults)
 
 `UserDefaults.standard`, with the same keys as the Unity library's PlayerPrefs:
-`metica_assignment_user_id_v1`, `metica_assignment_config_v1` (last valid remote value), `metica_assignment_v1` (first session per experiment, last 8), `metica_assignment_daily_v1`, `metica_assignment_queue_v1`, `metica_assignment_custom_ids_v1`, `metica_assignment_debug_v1`, `metica_assignment_consent_v1` (`granted` / `denied`; absent = unknown).
+`metica_assignment_user_id_v1`, `metica_assignment_config_v1` (last valid remote value), `metica_assignment_v1` (first session per experiment, last 8), `metica_assignment_daily_v1`, `metica_assignment_queue_v1` (unsent events, each with its `userId` and payload, game-supplied ids included), `metica_assignment_custom_ids_v1` (`addCustomUserId` pairs), `metica_assignment_debug_v1`, `metica_assignment_consent_v1` (`granted` / `denied`; absent = unknown).
 
 ## Test vectors
 
