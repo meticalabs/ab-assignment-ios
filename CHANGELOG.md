@@ -2,16 +2,17 @@
 
 ## [0.1.0] - Unreleased
 
-First public release: a Swift port of AB Assignment for Unity, with behaviour parity with ab-assignment-unity 2.3.0
-(commit 8c213cf). Same Firebase parameter, bucketing, decision rules, events, delivery, retries, host fallback, custom
-domain rules and stored keys. Checked against a parity fixture generated from the Unity C# code (`ParityFixture/`).
+First public release: a Swift port of AB Assignment for Unity, with behaviour parity with ab-assignment-unity 2.3.0 plus
+the fixes listed below. Same Firebase parameter, bucketing, decision rules, events, delivery, retries, host fallback,
+custom domain rules and stored keys. Checked against a parity fixture generated from the Unity C# code at commit
+a215242 (`ParityFixture/`).
 
 Install with Swift Package Manager: `.package(url: "https://github.com/meticalabs/ab-assignment-ios", exact: "0.1.0")`,
 product `ABAssignmentKit`. Requires iOS 15.0 or later.
 
 - Every event carries the app version (`CFBundleShortVersionString`) in the top-level `appVersion` field, as in
   Unity 2.3.0.
-- `PrivacyInfo.xcprivacy` declares the collected user id (linked to the user, not used for tracking, analytics).
+- `PrivacyInfo.xcprivacy` declares the collected user id: linked to the user, not used for tracking, purpose Analytics.
 
 Fixes ported from [ab-assignment-unity PR #9](https://github.com/meticalabs/ab-assignment-unity/pull/9) (not released
 in Unity yet), with the same log texts:
