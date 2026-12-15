@@ -1,0 +1,33 @@
+# Changelog
+
+## [0.1.0] - Unreleased
+
+First public release: a Swift port of AB Assignment for Unity, with behaviour parity with ab-assignment-unity 2.3.0
+(commit 8c213cf). Same Firebase parameter, bucketing, decision rules, events, delivery, retries, host fallback, custom
+domain rules and stored keys. Checked against a parity fixture generated from the Unity C# code (`ParityFixture/`).
+
+Install with Swift Package Manager: `.package(url: "https://github.com/meticalabs/ab-assignment-ios", exact: "0.1.0")`,
+product `ABAssignmentKit`. Requires iOS 15.0 or later.
+
+- Every event carries the app version (`CFBundleShortVersionString`) in the top-level `appVersion` field, as in
+  Unity 2.3.0.
+- `PrivacyInfo.xcprivacy` declares the collected user id (linked to the user, not used for tracking, analytics).
+
+Fixes ported from [ab-assignment-unity PR #9](https://github.com/meticalabs/ab-assignment-unity/pull/9) (not released
+in Unity yet), with the same log texts:
+
+- The library's log lines do not contain the generated user id, the provider user id or ids the game passes, in any
+  build. `DEBUG` builds log each request with its host, the number of events and their names.
+- `custom_user_ids` never cuts an id: pairs that do not fit in 200 characters are left out whole, with one error per
+  source.
+- If reading the stored event queue throws at session start, the session does not write the queue, so the stored
+  events are kept for a later session. This session's events are still sent.
+
+Differences that come from the platform (details in the README, [Unity API mapping](README.md#unity-api-mapping)):
+
+- The session starts at the first call to the library (Unity: before the first scene loads).
+- A main-queue timer every 250 ms, running only while the app is active, replaces Unity's per-frame `Update`. A session
+  can start in a background launch; its timer waits until the app is active.
+- The debug override and the per-request log line work in `DEBUG` builds (Unity: the Editor and development builds).
+- Main-thread APIs are `@MainActor`, so a call from another thread does not compile (Unity checks at runtime).
+- The obsolete `SetEventSink` / `IAssignmentEventSink` API is not ported.

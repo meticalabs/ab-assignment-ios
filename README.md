@@ -757,6 +757,7 @@ scripts/                              lint.sh, test.sh, release.sh
 Package.swift                         Swift package manifest
 README.md                             this guide
 REFERENCE.md                          technical reference
+CHANGELOG.md                          release notes
 LICENSE.md                            license
 .swift-format                         formatter settings
 .gitignore
