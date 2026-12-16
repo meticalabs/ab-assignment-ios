@@ -5,7 +5,7 @@
 First public release: a Swift port of AB Assignment for Unity, with behaviour parity with ab-assignment-unity 2.3.0 plus
 the fixes listed below. Same Firebase parameter, bucketing, decision rules, events, delivery, retries, host fallback,
 custom domain rules and stored keys. Checked against a parity fixture generated from the Unity C# code at commit
-3cd0b42, the head of ab-assignment-unity PR #10 (follow-ups for 2.4.0 on top of PR #8 and PR #9) (`ParityFixture/`).
+816b846, the head of ab-assignment-unity PR #10 (follow-ups for 2.4.0 on top of PR #8 and PR #9) (`ParityFixture/`).
 
 Install with Swift Package Manager: `.package(url: "https://github.com/meticalabs/ab-assignment-ios", exact: "1.0.0")`,
 product `ABAssignmentKit`. Requires iOS 15.0 or later.
