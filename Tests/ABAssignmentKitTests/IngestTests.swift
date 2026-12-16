@@ -521,7 +521,9 @@ extension SharedEngineSuite {
             #expect(h.errors.isEmpty)
             let stored = h.storedQueue()
             try #require(stored.count == 2, "the dropped events are removed from storage before anything is sent")
-            #expect(stored[0]["id"]?.string == "00000000-0000-4000-8000-000000000004", "a nested object without numbers is kept")
+            #expect(
+                stored[0]["id"]?.string == "00000000-0000-4000-8000-000000000004",
+                "a nested object without numbers is kept")
             #expect(
                 stored[1]["id"]?.string != "00000000-0000-4000-8000-000000000005",
                 "a time outside the long range is completed like an event from Unity 0.1.0")

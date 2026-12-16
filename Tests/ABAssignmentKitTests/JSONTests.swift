@@ -108,8 +108,9 @@ struct JSONTests {
         #expect(throws: JSONError(message: "duplicate key \"a\u{FFFD}\" at position 24")) {
             try JSON.parse("{\"a\\ud800\":1,\"a\\ud800\":2}")
         }
-        let config = "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,\"enabled\":true,"
-            + "\"a\\ud800\":1,\"a\\ud801\":2}"
+        let config =
+            "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,"
+            + "\"enabled\":true,\"a\\ud800\":1,\"a\\ud801\":2}"
         #expect(try AssignmentConfig.parse(config).experimentId == "studio_mygame-20261016-50")
     }
 

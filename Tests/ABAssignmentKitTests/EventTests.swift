@@ -351,7 +351,9 @@ extension SharedEngineSuite {
             ABAssignment.reportRemoteConfig(.success, value: H.configA(), error: nil)
             #expect(h.configFetches().count == 1)
             #expect(h.configFetches()[0].payload["fetch_status"] == .string("success"))
-            #expect(h.configFetches()[0].payload["fetch_latency_ms"] == .integer(1_000), "latency from the first foreground")
+            #expect(
+                h.configFetches()[0].payload["fetch_latency_ms"] == .integer(1_000), "latency from the first foreground"
+            )
             #expect(ABAssignment.current.configSource == .remoteThisSession)
         }
 
