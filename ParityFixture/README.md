@@ -241,6 +241,6 @@ These are results that surprised a reader of the C# code; a port must reproduce 
 - Info log lines, including the debug-build request body log.
 - Release-build behaviour of `SetDebugOverride`; the fixture is generated with `UNITY_EDITOR` defined.
 - A listener that throws, `Initialize(null)`, and enum values outside the declared cases.
-- `SetEventSink`, queues stored by 0.1.0 (entries without id, time and user) and the 1.0.0 `env` field, which the ports do not have.
+- `SetEventSink`, queues stored by Unity 0.1.0 (entries without id, time and user) and the Unity 1.0.0 `env` field, which the ports do not have.
 - Concurrent calls; off-main-thread ops run one at a time and are joined.
 - The IL2CPP class library: the fixture runs the package in the editor's Mono runtime, and players built with IL2CPP are assumed to give the same results.

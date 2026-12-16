@@ -81,7 +81,7 @@ final class EventQueue {
                 identity = stored
             } else {
                 identity = newIdentity()
-                // 0.1.0 cut errors at 256 characters; ingestion would accept a longer string and drop it later.
+                // Unity 0.1.0 cut errors at 256 characters; ingestion would accept a longer string and drop it later.
                 Self.capStrings(&payload)
                 completed = true
             }

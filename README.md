@@ -46,7 +46,7 @@ Or in your own `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/meticalabs/ab-assignment-ios", exact: "0.1.0"),
+    .package(url: "https://github.com/meticalabs/ab-assignment-ios", exact: "1.0.0"),
 ],
 targets: [
     .target(
@@ -58,7 +58,7 @@ targets: [
 ]
 ```
 
-`0.1.0` is a release tag of this repository.
+`1.0.0` is a release tag of this repository.
 `exact:` pins the version.
 To update later, change the version.
 
@@ -87,7 +87,7 @@ Create one Remote Config parameter called `metica_assignment` with a JSON value 
 | `bucketing_experiment_id` | Optional; leave it out for a new test. Only for a percentage change that keeps players in their group (see [later changes](#5-kill-switch-and-later-changes)): the id of the earlier experiment whose buckets this one keeps. Same format as `experiment_id`; its last part is not compared with `metica_percentage`. |
 
 A value that breaks a rule is ignored by the device, which keeps its last valid value.
-One exception: a malformed `bucketing_experiment_id` is rejected only by builds that read the field (this library from 0.1.0, Unity 2.4.0 or later); Unity 2.3.0 and earlier ignore the field and accept the value.
+One exception: a malformed `bucketing_experiment_id` is rejected only by builds that read the field (this library from 1.0.0, Unity 2.4.0 or later); Unity 2.3.0 and earlier ignore the field and accept the value.
 The tool below checks the value before it publishes.
 
 ### Option A: command-line tool
@@ -496,7 +496,7 @@ The platform tests use their own `UserDefaults` suite and a stubbed `URLSession`
 | Stop Metica ads for everyone | Publish the same value with `"enabled": false`, or `node ab_assignment.mjs disable --project <id>` |
 | Turn Metica ads back on | Publish the same value with `"enabled": true`, or `node ab_assignment.mjs enable --project <id>` |
 | Change the percentage and split all players again | Publish a new `experiment_id` with today's date and the new percentage (with the tool: `set ... --new-experiment`). |
-| Change the percentage and keep players in their group | Publish a new `experiment_id` with today's date and the new percentage, plus `"bucketing_experiment_id"` set to the published value's `bucketing_experiment_id`, or to the published `experiment_id` if the value has none (first change) (with the tool: `set ... --ramp`). A higher percentage only moves Baseline players to Metica. Players on a build whose library ignores the field (Unity 2.3.0 and earlier, or an Android or iOS build from before 0.1.0) are split again. |
+| Change the percentage and keep players in their group | Publish a new `experiment_id` with today's date and the new percentage, plus `"bucketing_experiment_id"` set to the published value's `bucketing_experiment_id`, or to the published `experiment_id` if the value has none (first change) (with the tool: `set ... --ramp`). A higher percentage only moves Baseline players to Metica. Players on a build whose library ignores the field (Unity 2.3.0 and earlier, or an Android or iOS build from before 1.0.0) are split again. |
 
 - With `enabled: false` every device runs your own ad code.
   Groups and labels stay the same, so the data stays comparable.
@@ -546,7 +546,7 @@ It never changes the group.
 If your id is stable, give it to the Metica SDK and MAX as well (see [3.1](#31-app-start)); otherwise it is a link only.
 
 **Xcode cannot resolve the package.**
-Check the URL, `https://github.com/meticalabs/ab-assignment-ios`, and that the version is a release tag of this repository (for example `0.1.0`, without a `v`).
+Check the URL, `https://github.com/meticalabs/ab-assignment-ios`, and that the version is a release tag of this repository (for example `1.0.0`, without a `v`).
 
 **Can I check a value without publishing it?**
 `node ab_assignment.mjs set ... --dry-run`, or in code `try ABAssignment.validateConfig(json)`, which throws an `ABAssignment.ConfigError` with the reason.
