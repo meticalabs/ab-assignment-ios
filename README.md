@@ -13,6 +13,7 @@ The library has no dependency on Firebase, AppLovin MAX or the Metica SDK.
 Your game keeps calling those itself; the library only tells it which route to take.
 
 AB Assignment is built and maintained by Metica.
+Metica's documentation: [AB Assignment library](https://docs.metica.com/api/ab-assignment-library).
 This is the native iOS (Swift) port of [AB Assignment for Unity](https://github.com/meticalabs/ab-assignment-unity), with the same rules, events and stored keys ([Unity API mapping](#unity-api-mapping)).
 
 ## Contents
@@ -45,7 +46,7 @@ Or in your own `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/meticalabs/ab-assignment-ios", exact: "<version>"),
+    .package(url: "https://github.com/meticalabs/ab-assignment-ios", exact: "0.1.0"),
 ],
 targets: [
     .target(
@@ -57,7 +58,7 @@ targets: [
 ]
 ```
 
-`<version>` is a release tag of this repository.
+`0.1.0` is a release tag of this repository.
 `exact:` pins the version.
 To update later, change the version.
 
@@ -542,8 +543,7 @@ It never changes the group.
 If your id is stable, give it to the Metica SDK and MAX as well (see [3.1](#31-app-start)); otherwise it is a link only.
 
 **Xcode cannot resolve the package.**
-Check that your Xcode account (and your build server) can read this repository; it is private.
-The URL is `https://github.com/meticalabs/ab-assignment-ios`.
+Check the URL, `https://github.com/meticalabs/ab-assignment-ios`, and that the version is a release tag of this repository (for example `0.1.0`, without a `v`).
 
 **Can I check a value without publishing it?**
 `node ab_assignment.mjs set ... --dry-run`, or in code `try ABAssignment.validateConfig(json)`, which throws an `ABAssignment.ConfigError` with the reason.
@@ -757,6 +757,7 @@ scripts/                              lint.sh, test.sh, release.sh
 Package.swift                         Swift package manifest
 README.md                             this guide
 REFERENCE.md                          technical reference
+CHANGELOG.md                          release notes
 LICENSE.md                            license
 .swift-format                         formatter settings
 .gitignore
