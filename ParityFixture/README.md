@@ -124,6 +124,7 @@ A process is the package's `ABAssignment.ResetForTests(store, clock, transport, 
 The generator then subscribes its own recorder to `EventLogged` (it is always the first listener).
 The session itself starts at the first call that starts it in the Unity code (for example `user_id`, `current`, `report_remote_config`, a valid `initialize`), not at process start.
 `fetch_latency_ms` and the 10 s fetch timeout count from that moment.
+The iOS and Android ports start the 10 s window again at the first `resume` (a Unity session always starts in the foreground); every scenario calls `resume` only after the fetch is reported or at the moment the session starts, so the recorded results hold for them too.
 
 ### Step record
 

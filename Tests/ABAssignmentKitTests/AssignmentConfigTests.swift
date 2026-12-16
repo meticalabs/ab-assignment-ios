@@ -86,7 +86,7 @@ struct AssignmentConfigTests {
             (
                 "studio_mygame-20261016",
                 "bucketing_experiment_id \"studio_mygame-20261016\" does not match "
-                    + "<game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
+                    + "<studio>_<game>-<YYYYMMDD>-<metica_percentage>"
             ),
             ("studio_mygame-20261332-50", "bucketing_experiment_id datestamp \"20261332\" is not a real calendar date"),
         ] as [(String, String)])
@@ -136,7 +136,7 @@ struct AssignmentConfigTests {
             ("{\"experiment_id\":\"x\",\"metica_percentage\":50,\"enabled\":0}", "enabled is not a bool"),
             (
                 "{\"experiment_id\":\"x\",\"metica_percentage\":50,\"enabled\":true}",
-                "experiment_id \"x\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
+                "experiment_id \"x\" does not match <studio>_<game>-<YYYYMMDD>-<metica_percentage>"
             ),
             (config("g-20260230-50", "50"), "experiment_id datestamp \"20260230\" is not a real calendar date"),
             (

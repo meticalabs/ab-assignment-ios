@@ -74,7 +74,7 @@ struct AssignmentConfig: Equatable {
         guard let match = ExperimentIdPattern.match(experimentId) else {
             throw ABAssignment.ConfigError(
                 field + " \"" + experimentId
-                    + "\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>")
+                    + "\" does not match <studio>_<game>-<YYYYMMDD>-<metica_percentage>")
         }
         guard isCalendarDate(match.datestamp) else {
             throw ABAssignment.ConfigError(
