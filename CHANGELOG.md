@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-12-16
 
 First public release: a Swift port of AB Assignment for Unity, with behaviour parity with ab-assignment-unity 2.3.0 plus
 the fixes listed below. Same Firebase parameter, bucketing, decision rules, events, delivery, retries, host fallback,
@@ -15,7 +15,7 @@ product `ABAssignmentKit`. Requires iOS 15.0 or later.
 - `PrivacyInfo.xcprivacy` declares the collected user id: linked to the user, not used for tracking, purpose Analytics.
 
 Fixes ported from [ab-assignment-unity PR #9](https://github.com/meticalabs/ab-assignment-unity/pull/9) (merged; part
-of Unity 2.4.0, not released yet), with the same log texts:
+of Unity 2.4.0), with the same log texts:
 
 - The library's log lines do not contain the generated user id, the provider user id or ids the game passes, in any
   build. `DEBUG` builds log each request with its host, the number of events and their names.
@@ -36,7 +36,7 @@ Differences that come from the platform (details in the README, [Unity API mappi
 - The obsolete `SetEventSink` / `IAssignmentEventSink` API is not ported.
 
 Keep each device's bucket across a percentage change (ramp), as in ab-assignment-unity
-[PR #8](https://github.com/meticalabs/ab-assignment-unity/pull/8) (Unity 2.4.0, not released yet):
+[PR #8](https://github.com/meticalabs/ab-assignment-unity/pull/8) (Unity 2.4.0):
 
 - The optional `bucketing_experiment_id` field of `metica_assignment` salts the bucket in place of `experiment_id`, so
   a new `experiment_id` with a new percentage keeps every device's bucket and only devices between the old and the new
@@ -45,3 +45,18 @@ Keep each device's bucket across a percentage change (ramp), as in ab-assignment
 - `upliftAssignment` carries `bucketing_experiment_id` (string) and `bucket` (integer, 0 to 9999) after
   `metica_percentage`, for assigned sessions that are not client-managed.
 - Unity 2.3.0 and earlier ignore the field and split every device again under the new `experiment_id`.
+
+Parity follow-ups, the same in Unity 2.4.0
+([PR #10](https://github.com/meticalabs/ab-assignment-unity/pull/10)) and the Android library 1.0.0:
+
+- A stored event with a number nested in an object or array, or a number outside the double range, is dropped with a
+  warning and removed from storage at once. Before, an out-of-range number made the stored queue fail to load on every
+  start. Only edited or damaged storage has such an event.
+- JSON keys that differ only in lone surrogates are different keys, as in Unity. Before, both became U+FFFD and the
+  config was rejected as having a duplicate key.
+- A custom domain whose labels all have at most 63 characters has no length limit, as in Unity; the 256-character limit
+  applies only to hosts with a longer label.
+- The error for a malformed id names the format `<studio>_<game>-<YYYYMMDD>-<metica_percentage>`, as the Firebase tool
+  does.
+- The fixture also records unusual hosts, percentages with more than 28 digits, `\u` escapes padded with NUL, keys with
+  lone surrogates, out-of-range numbers and a 70,000-character custom id.
