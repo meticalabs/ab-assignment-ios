@@ -503,6 +503,7 @@ private struct Parser {
         try enterNested()
         index += 1
         var result = JSONObject()
+        var keyUnits = Set<[UInt16]>()
         skipWhitespace()
         if peek() == UInt16(ascii: "}") {
             index += 1
@@ -514,14 +515,21 @@ private struct Parser {
             if peek() != UInt16(ascii: "\"") {
                 throw fail("expected a string key")
             }
-            let key = try parseString()
+            let units = try parseStringUnits()
+            let key = text(units)
             skipWhitespace()
             try expect(":")
             let value = try parseValue()
-            if result.containsKey(key) {
+            // Judged on the UTF-16 code units, as in Unity: keys that differ only in lone surrogates are different keys,
+            // although both become U+FFFD in a Swift String.
+            if !keyUnits.insert(units).inserted {
                 throw fail("duplicate key \"" + key + "\"")
             }
-            result.add(value, forKey: key)
+            // Two different keys give the same String only through lone surrogates. No field the library reads has one,
+            // so the first value is kept.
+            if !result.containsKey(key) {
+                result.add(value, forKey: key)
+            }
             skipWhitespace()
             let next = peek()
             if next == UInt16(ascii: ",") {
@@ -565,6 +573,10 @@ private struct Parser {
     }
 
     private mutating func parseString() throws(JSONError) -> String {
+        text(try parseStringUnits())
+    }
+
+    private mutating func parseStringUnits() throws(JSONError) -> [UInt16] {
         index += 1
         var result: [UInt16] = []
         while true {
@@ -574,7 +586,7 @@ private struct Parser {
             let unit = units[index]
             index += 1
             if unit == UInt16(ascii: "\"") {
-                return text(result)
+                return result
             }
             if unit < 0x20 {
                 throw fail("control character in string")
