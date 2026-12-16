@@ -158,13 +158,20 @@ struct CustomDomainTests {
         #expect(try CustomDomain.normalize("api.customer.com:08080") == "https://api.customer.com:8080")
     }
 
-    @Test func hostIsLimitedTo256Characters() throws {
+    // Unity (Mono) limits a host to 256 characters only when a label is longer than 63 characters.
+    @Test func aHostWithALongLabelIsLimitedTo256Characters() throws {
         let longest = String(repeating: "a", count: 252) + ".com"
         #expect(try CustomDomain.normalize(longest) == "https://" + longest)
         let tooLong = String(repeating: "a", count: 253) + ".com"
         #expect(throws: ABAssignment.CustomDomainError("customDomain is not a valid host: '" + tooLong + "'")) {
             try CustomDomain.normalize(tooLong)
         }
+    }
+
+    @Test func aHostWithShortLabelsHasNoLengthLimit() throws {
+        let host = Array(repeating: String(repeating: "a", count: 50), count: 6).joined(separator: ".") + ".aaaa"
+        #expect(host.count == 310)
+        #expect(try CustomDomain.normalize(host) == "https://" + host)
     }
 
     @Test func resolveKeepsTheDefaultForBlankAndThrowsOnInvalid() throws {

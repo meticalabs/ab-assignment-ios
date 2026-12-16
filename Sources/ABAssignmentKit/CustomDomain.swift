@@ -173,8 +173,10 @@ private enum DotNetURI {
         return afterLiteral.first != UInt8(ascii: "\\")
     }
 
+    // A strict domain name (every label at most 63 characters) has no length limit in Mono; the UNC-name rule allows
+    // longer labels, but at most 256 characters in all.
     private static func isDNSName(_ host: [UInt8]) -> Bool {
-        host.count <= maxHostLength && (isStrictDomainName(host) || isUNCName(host))
+        isStrictDomainName(host) || (host.count <= maxHostLength && isUNCName(host))
     }
 
     private static func isStrictDomainName(_ host: [UInt8]) -> Bool {
