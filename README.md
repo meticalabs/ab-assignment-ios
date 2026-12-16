@@ -85,7 +85,8 @@ Create one Remote Config parameter called `metica_assignment` with a JSON value 
 | `metica_percentage` | Share of players in the Metica group, 0 to 100, at most two decimals. It must equal the last part of `experiment_id` (`...-50` goes with `50`). |
 | `enabled` | `true`. Set it to `false` to stop Metica ads (see [kill switch](#5-kill-switch-and-later-changes)). |
 
-A value that breaks a rule is ignored by every device, which keeps its last valid value.
+A value that breaks a rule is ignored by the device, which keeps its last valid value.
+One exception: a malformed `bucketing_experiment_id` is rejected only by builds that read the field (this library from 0.1.0, Unity 2.4.0 or later); Unity 2.3.0 and earlier ignore the field and accept the value.
 The tool below checks the value before it publishes.
 
 ### Option A: command-line tool
@@ -494,7 +495,7 @@ The platform tests use their own `UserDefaults` suite and a stubbed `URLSession`
 | Stop Metica ads for everyone | Publish the same value with `"enabled": false`, or `node ab_assignment.mjs disable --project <id>` |
 | Turn Metica ads back on | Publish the same value with `"enabled": true`, or `node ab_assignment.mjs enable --project <id>` |
 | Change the percentage and split all players again | Publish a new `experiment_id` with today's date and the new percentage (with the tool: `set ... --new-experiment`). |
-| Change the percentage and keep players in their group | Publish a new `experiment_id` with today's date and the new percentage, plus `"bucketing_experiment_id"` set to the published value's `bucketing_experiment_id`, or to the published `experiment_id` if the value has none (first change) (with the tool: `set ... --ramp`). A higher percentage only moves Baseline players to Metica. |
+| Change the percentage and keep players in their group | Publish a new `experiment_id` with today's date and the new percentage, plus `"bucketing_experiment_id"` set to the published value's `bucketing_experiment_id`, or to the published `experiment_id` if the value has none (first change) (with the tool: `set ... --ramp`). A higher percentage only moves Baseline players to Metica. Players on a build whose library ignores the field (Unity 2.3.0 and earlier, or an Android or iOS build from before 0.1.0) are split again. |
 
 - With `enabled: false` every device runs your own ad code.
   Groups and labels stay the same, so the data stays comparable.

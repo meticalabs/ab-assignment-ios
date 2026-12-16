@@ -5,7 +5,7 @@
 First public release: a Swift port of AB Assignment for Unity, with behaviour parity with ab-assignment-unity 2.3.0 plus
 the fixes listed below. Same Firebase parameter, bucketing, decision rules, events, delivery, retries, host fallback,
 custom domain rules and stored keys. Checked against a parity fixture generated from the Unity C# code at commit
-a215242 (`ParityFixture/`).
+3350159, the head of ab-assignment-unity PR #8, which includes PR #9 (`ParityFixture/`).
 
 Install with Swift Package Manager: `.package(url: "https://github.com/meticalabs/ab-assignment-ios", exact: "0.1.0")`,
 product `ABAssignmentKit`. Requires iOS 15.0 or later.
@@ -32,3 +32,14 @@ Differences that come from the platform (details in the README, [Unity API mappi
 - The debug override and the per-request log line work in `DEBUG` builds (Unity: the Editor and development builds).
 - Main-thread APIs are `@MainActor`, so a call from another thread does not compile (Unity checks at runtime).
 - The obsolete `SetEventSink` / `IAssignmentEventSink` API is not ported.
+
+Keep each device's bucket across a percentage change (ramp), as in ab-assignment-unity
+[PR #8](https://github.com/meticalabs/ab-assignment-unity/pull/8) (Unity 2.4.0, not released yet):
+
+- The optional `bucketing_experiment_id` field of `metica_assignment` salts the bucket in place of `experiment_id`, so
+  a new `experiment_id` with a new percentage keeps every device's bucket and only devices between the old and the new
+  share change group. Absent means the salt is `experiment_id`. A value whose field is not a string or does not follow
+  the `experiment_id` format is rejected, with the same error texts as Unity.
+- `upliftAssignment` carries `bucketing_experiment_id` (string) and `bucket` (integer, 0 to 9999) after
+  `metica_percentage`, for assigned sessions that are not client-managed.
+- Unity 2.3.0 and earlier ignore the field and split every device again under the new `experiment_id`.
