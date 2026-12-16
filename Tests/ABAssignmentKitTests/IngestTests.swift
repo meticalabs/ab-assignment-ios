@@ -530,6 +530,36 @@ extension SharedEngineSuite {
             #expect(stored[1]["user"]?.string == "user-0")
         }
 
+        // Without an event to complete, the drop alone rewrites the stored queue. The event that can be sent is then
+        // sent, and nothing throws out of initialize. Same test in Unity and Android.
+        @Test func storedEventWithANestedNumberIsDropped() {
+            let h = Harness()
+            h.store.values[EventQueue.storeKey] =
+                "[{\"name\":\"upliftAssignment\",\"payload\":{\"experiment_id\":\"e\",\"x\":{\"y\":1}},"
+                + "\"id\":\"00000000-0000-4000-8000-000000000001\",\"time\":1792144800000,\"user\":\"user-0\"},"
+                + "{\"name\":\"upliftConfigFetch\",\"payload\":{\"fetch_status\":\"timeout\",\"x\":[1]},"
+                + "\"id\":\"00000000-0000-4000-8000-000000000002\",\"time\":1792144800000,\"user\":\"user-0\"},"
+                + "{\"name\":\"upliftConfigFetch\",\"payload\":{\"fetch_status\":\"timeout\",\"x\":{\"y\":\"text\"}},"
+                + "\"id\":\"00000000-0000-4000-8000-000000000003\",\"time\":1792144800000,\"user\":\"user-0\"}]"
+            h.setUserId("user-0")
+            h.transport.autoStatus = nil
+            h.newProcess()
+            #expect(
+                h.warnings == [
+                    "[ABAssignment] Dropped a stored event that cannot be sent: upliftAssignment.",
+                    "[ABAssignment] Dropped a stored event that cannot be sent: upliftConfigFetch.",
+                ])
+            #expect(
+                h.storedQueue().map { $0["id"]?.string } == ["00000000-0000-4000-8000-000000000003"],
+                "the dropped events are removed from storage before anything is sent")
+            h.transport.last.answer(202)
+            #expect(
+                h.transport.allEvents.map { $0["eventId"]?.string } == ["00000000-0000-4000-8000-000000000003"],
+                "a nested object without numbers is still sent")
+            #expect(h.storedQueue().isEmpty)
+            #expect(h.errors.isEmpty)
+        }
+
         @Test func queueStoredByTheOldVersionIsSent() throws {
             let h = Harness()
             h.store.values[EventQueue.storeKey] =
