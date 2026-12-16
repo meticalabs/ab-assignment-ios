@@ -752,7 +752,9 @@
     {"function": "normalize", "raw": [{"repeat": "a", "count": 50}, ".", {"repeat": "a", "count": 50}, ".", {"repeat": "a", "count": 50}, ".", {"repeat": "a", "count": 50}, ".", {"repeat": "a", "count": 50}, ".", {"repeat": "a", "count": 6}]},
     {"function": "normalize", "raw": [{"repeat": "a", "count": 50}, ".", {"repeat": "a", "count": 50}, ".", {"repeat": "a", "count": 50}, ".", {"repeat": "a", "count": 50}, ".", {"repeat": "a", "count": 50}, ".", {"repeat": "a", "count": 50}, ".", {"repeat": "a", "count": 4}]},
     {"function": "normalize", "raw": [{"repeat": "a", "count": 252}, ".", {"repeat": "a", "count": 3}]},
-    {"function": "normalize", "raw": [{"repeat": "a", "count": 253}, ".", {"repeat": "a", "count": 3}]}
+    {"function": "normalize", "raw": [{"repeat": "a", "count": 253}, ".", {"repeat": "a", "count": 3}]},
+    {"function": "normalize", "raw": [{"repeat": "abcdefghi.", "count": 6551}, "z"]},
+    {"function": "normalize", "raw": [{"repeat": "abcdefghi.", "count": 6551}, "zz"]}
   ],
   "backoff": {"failed_sends_from": 0, "failed_sends_to": 40, "jitters": [0.5, 0.75, 1.0]},
   "permanent_failure": [

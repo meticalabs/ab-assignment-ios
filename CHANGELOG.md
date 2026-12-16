@@ -54,8 +54,9 @@ Parity follow-ups, the same in Unity 2.4.0
   start. Only edited or damaged storage has such an event.
 - JSON keys that differ only in lone surrogates are different keys, as in Unity. Before, both became U+FFFD and the
   config was rejected as having a duplicate key.
-- A custom domain whose labels all have at most 63 characters has no length limit, as in Unity; the 256-character limit
-  applies only to hosts with a longer label.
+- A custom domain whose labels all have at most 63 characters is not limited to 256 characters, as in Unity; that limit
+  applies only to hosts with a longer label. As in Unity, a domain of 65,520 characters or more, counting `https://`, is
+  rejected.
 - The error for a malformed id names the format `<studio>_<game>-<YYYYMMDD>-<metica_percentage>`, as the Firebase tool
   does.
 - The fixture also records unusual hosts, percentages with more than 28 digits, `\u` escapes padded with NUL, keys with

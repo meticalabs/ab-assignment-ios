@@ -101,13 +101,16 @@ enum CustomDomain {
 // Mirrors Mono Uri.TryCreate by text rules, since URLComponents parsing differs between iOS versions.
 private enum DotNetURI {
     private static let maxHostLength = 256
+    // Mono rejects a URI string of 0xFFF0 (65,520) characters or more.
+    private static let maxURILength = 0xFFF0
     private static let schemesThatNeedAHost: Set<String> = [
         "http", "https", "ws", "wss", "ftp", "gopher", "telnet", "nntp", "net.tcp", "net.pipe",
     ]
     private static let schemesWithoutHostRules: Set<String> = ["mailto", "news"]
 
     static func scheme(of text: [UInt8]) -> String? {
-        guard let colon = text.firstIndex(of: UInt8(ascii: ":")), colon > 0, isAlpha(text[0]),
+        guard text.count < maxURILength, let colon = text.firstIndex(of: UInt8(ascii: ":")), colon > 0,
+            isAlpha(text[0]),
             text[..<colon].allSatisfy(isSchemeCharacter)
         else {
             return nil
