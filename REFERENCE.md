@@ -43,7 +43,7 @@ In [client-managed mode](#client-managed-mode) the game calls `setAssignmentMode
 Swift has no load-time hook, so the session (user id, event queue) starts at the first call to `initialize`, `userId`, `current`, `tagPlacement` on the main thread, `reportRemoteConfig`, `reportAdsInit`, `setConsentStatus`, `addCustomUserId`, `reportCustomId` or `reportClientAssignment`.
 `setAssignmentMode`, `setDebugOverride`, `addEventListener`, `removeEventListener`, `currentIfDecided`, `validateConfig`, `tagPlacement` off the main thread, and an `initialize` or `addCustomUserId` call ignored for a blank or empty value do not start it.
 Call `initialize` first thing at launch.
-`fetch_latency_ms` and the 10 s fetch timeout count from the first time the app is active in the process (the start of the session if it is active then); a later resume does not restart them. A fetch result reported before that is measured from the start of the session.
+`fetch_latency_ms` and the 10 s fetch timeout count from the first time the app is active after the session starts (the start of the session if it is active then); a later resume does not restart them. A fetch result reported before that is measured from the start of the session.
 The group is decided the first time the game needs it (reading `current`, `tagPlacement` or `reportAdsInit`).
 A repeating main-queue timer then checks the deadlines and the UTC day every 250 ms while the app is active, and sends queued events to Metica.
 The day check and a send also run when the app becomes active.

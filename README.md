@@ -157,7 +157,7 @@ In the snippets, `meticaAppId`, `meticaApiKey`, `maxSdkKey` and the ad unit ids 
 ### 3.1 App start
 
 The library's session (user id, event queue) starts at the first call to `initialize`, `userId`, `current`, `tagPlacement` (on the main thread), `reportRemoteConfig`, `reportAdsInit`, `setConsentStatus`, `addCustomUserId`, `reportCustomId` or `reportClientAssignment`.
-The 10-second timeout for the Firebase fetch counts from the first time the app is active in that process: from the start of the session if the app is already active then, otherwise from when it becomes active.
+The 10-second timeout for the Firebase fetch counts from the first time the app is active after the session starts: from the start of the session if the app is already active then, otherwise from when it next becomes active.
 A later trip to the background does not restart it.
 The library's timer runs only while the app is active.
 iOS can also launch your app in the background (a silent push, a background refresh).
