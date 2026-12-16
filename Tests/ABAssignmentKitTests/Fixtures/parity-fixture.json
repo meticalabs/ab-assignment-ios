@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "unity_package_version": "2.3.0",
-  "unity_package_commit": "f3a2356d82a0e95ca1b2581f7963a2a6db360ca1",
+  "unity_package_commit": "33501594ca700885fa8404bdc7eb7a478eca1af3",
   "unity_editor_version": "6000.6.3f1",
   "newtonsoft_json_version": "3.2.1",
   "bucketing": [
@@ -3515,7 +3515,7 @@
       "bucketing_experiment_id": null,
       "metica_percentage_basis_points": null,
       "enabled": null,
-      "error": "bucketing_experiment_id is invalid: experiment_id \"\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
+      "error": "bucketing_experiment_id \"\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
     },
     {
       "raw": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20261016\"}",
@@ -3524,7 +3524,7 @@
       "bucketing_experiment_id": null,
       "metica_percentage_basis_points": null,
       "enabled": null,
-      "error": "bucketing_experiment_id is invalid: experiment_id \"studio_mygame-20261016\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
+      "error": "bucketing_experiment_id \"studio_mygame-20261016\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
     },
     {
       "raw": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"Studio_mygame-20261016-50\"}",
@@ -3533,7 +3533,7 @@
       "bucketing_experiment_id": null,
       "metica_percentage_basis_points": null,
       "enabled": null,
-      "error": "bucketing_experiment_id is invalid: experiment_id \"Studio_mygame-20261016-50\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
+      "error": "bucketing_experiment_id \"Studio_mygame-20261016-50\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
     },
     {
       "raw": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio-mygame-20261016-50\"}",
@@ -3542,7 +3542,7 @@
       "bucketing_experiment_id": null,
       "metica_percentage_basis_points": null,
       "enabled": null,
-      "error": "bucketing_experiment_id is invalid: experiment_id \"studio-mygame-20261016-50\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
+      "error": "bucketing_experiment_id \"studio-mygame-20261016-50\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
     },
     {
       "raw": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20261016-050\"}",
@@ -3551,7 +3551,7 @@
       "bucketing_experiment_id": null,
       "metica_percentage_basis_points": null,
       "enabled": null,
-      "error": "bucketing_experiment_id is invalid: experiment_id \"studio_mygame-20261016-050\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
+      "error": "bucketing_experiment_id \"studio_mygame-20261016-050\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
     },
     {
       "raw": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20261016-50.0\"}",
@@ -3560,7 +3560,7 @@
       "bucketing_experiment_id": null,
       "metica_percentage_basis_points": null,
       "enabled": null,
-      "error": "bucketing_experiment_id is invalid: experiment_id \"studio_mygame-20261016-50.0\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
+      "error": "bucketing_experiment_id \"studio_mygame-20261016-50.0\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
     },
     {
       "raw": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20261016-100.5\"}",
@@ -3569,7 +3569,7 @@
       "bucketing_experiment_id": null,
       "metica_percentage_basis_points": null,
       "enabled": null,
-      "error": "bucketing_experiment_id is invalid: experiment_id \"studio_mygame-20261016-100.5\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
+      "error": "bucketing_experiment_id \"studio_mygame-20261016-100.5\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
     },
     {
       "raw": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20261016-50\\n\"}",
@@ -3578,7 +3578,7 @@
       "bucketing_experiment_id": null,
       "metica_percentage_basis_points": null,
       "enabled": null,
-      "error": "bucketing_experiment_id is invalid: experiment_id \"studio_mygame-20261016-50\n\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
+      "error": "bucketing_experiment_id \"studio_mygame-20261016-50\n\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
     },
     {
       "raw": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\" studio_mygame-20261016-50\"}",
@@ -3587,7 +3587,7 @@
       "bucketing_experiment_id": null,
       "metica_percentage_basis_points": null,
       "enabled": null,
-      "error": "bucketing_experiment_id is invalid: experiment_id \" studio_mygame-20261016-50\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
+      "error": "bucketing_experiment_id \" studio_mygame-20261016-50\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
     },
     {
       "raw": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-\\u0662\\u0660\\u0662\\u0666\\u0661\\u0660\\u0661\\u0666-50\"}",
@@ -3596,7 +3596,7 @@
       "bucketing_experiment_id": null,
       "metica_percentage_basis_points": null,
       "enabled": null,
-      "error": "bucketing_experiment_id is invalid: experiment_id \"studio_mygame-٢٠٢٦١٠١٦-50\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
+      "error": "bucketing_experiment_id \"studio_mygame-٢٠٢٦١٠١٦-50\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
     },
     {
       "raw": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20260230-50\"}",
@@ -3605,7 +3605,7 @@
       "bucketing_experiment_id": null,
       "metica_percentage_basis_points": null,
       "enabled": null,
-      "error": "bucketing_experiment_id is invalid: experiment_id datestamp \"20260230\" is not a real calendar date"
+      "error": "bucketing_experiment_id datestamp \"20260230\" is not a real calendar date"
     },
     {
       "raw": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20261332-50\"}",
@@ -3614,7 +3614,7 @@
       "bucketing_experiment_id": null,
       "metica_percentage_basis_points": null,
       "enabled": null,
-      "error": "bucketing_experiment_id is invalid: experiment_id datestamp \"20261332\" is not a real calendar date"
+      "error": "bucketing_experiment_id datestamp \"20261332\" is not a real calendar date"
     },
     {
       "raw": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-00001016-50\"}",
@@ -3623,7 +3623,7 @@
       "bucketing_experiment_id": null,
       "metica_percentage_basis_points": null,
       "enabled": null,
-      "error": "bucketing_experiment_id is invalid: experiment_id datestamp \"00001016\" is not a real calendar date"
+      "error": "bucketing_experiment_id datestamp \"00001016\" is not a real calendar date"
     },
     {
       "raw": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-21000229-50\"}",
@@ -3632,7 +3632,7 @@
       "bucketing_experiment_id": null,
       "metica_percentage_basis_points": null,
       "enabled": null,
-      "error": "bucketing_experiment_id is invalid: experiment_id datestamp \"21000229\" is not a real calendar date"
+      "error": "bucketing_experiment_id datestamp \"21000229\" is not a real calendar date"
     },
     {
       "raw": "{\"experiment_id\":\"bad\",\"metica_percentage\":50,\"enabled\":true,\"bucketing_experiment_id\":5}",
@@ -3677,7 +3677,7 @@
       "bucketing_experiment_id": null,
       "metica_percentage_basis_points": null,
       "enabled": null,
-      "error": "bucketing_experiment_id is invalid: experiment_id \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-20261016-50\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
+      "error": "bucketing_experiment_id \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-20261016-50\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
     },
     {
       "raw": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-20261016-0.05\"}",
@@ -16049,7 +16049,7 @@
                 },
                 "error": {
                   "type": "string",
-                  "value": "bucketing_experiment_id is invalid: experiment_id \"studio_mygame-20261016\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
+                  "value": "bucketing_experiment_id \"studio_mygame-20261016\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
                 },
                 "consent_status": {
                   "type": "string",
@@ -16063,13 +16063,13 @@
             {
               "url": "https://api-global-gateway.prod-eu.metica.com/ingest/v1/events?appId=testApp&userId=user-0&platform=android",
               "api_key": "test-api-key",
-              "body": "{\"events\":[{\"eventType\":\"upliftConfigFetch\",\"eventId\":\"<event-1>\",\"appId\":\"testApp\",\"eventTime\":1792144800000,\"userId\":\"user-0\",\"platform\":\"android\",\"appVersion\":\"1.0.36\",\"customPayload\":{\"rc_received\":false,\"fetch_status\":\"invalid\",\"fetch_latency_ms\":0,\"session_id\":\"<session-1>\",\"activity_date_utc\":\"2026-10-16\",\"error\":\"bucketing_experiment_id is invalid: experiment_id \\\"studio_mygame-20261016\\\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>\",\"consent_status\":\"unknown\"}}]}"
+              "body": "{\"events\":[{\"eventType\":\"upliftConfigFetch\",\"eventId\":\"<event-1>\",\"appId\":\"testApp\",\"eventTime\":1792144800000,\"userId\":\"user-0\",\"platform\":\"android\",\"appVersion\":\"1.0.36\",\"customPayload\":{\"rc_received\":false,\"fetch_status\":\"invalid\",\"fetch_latency_ms\":0,\"session_id\":\"<session-1>\",\"activity_date_utc\":\"2026-10-16\",\"error\":\"bucketing_experiment_id \\\"studio_mygame-20261016\\\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>\",\"consent_status\":\"unknown\"}}]}"
             }
           ],
           "logs": [
             {
               "level": "warning",
-              "text": "[ABAssignment] Remote config value is invalid and was ignored: bucketing_experiment_id is invalid: experiment_id \"studio_mygame-20261016\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>",
+              "text": "[ABAssignment] Remote config value is invalid and was ignored: bucketing_experiment_id \"studio_mygame-20261016\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>",
               "exception": null
             }
           ]
@@ -16359,7 +16359,7 @@
                 },
                 "error": {
                   "type": "string",
-                  "value": "bucketing_experiment_id is invalid: experiment_id datestamp \"20260230\" is not a real calendar date"
+                  "value": "bucketing_experiment_id datestamp \"20260230\" is not a real calendar date"
                 },
                 "consent_status": {
                   "type": "string",
@@ -16373,13 +16373,13 @@
             {
               "url": "https://api-global-gateway.prod-eu.metica.com/ingest/v1/events?appId=testApp&userId=user-0&platform=android",
               "api_key": "test-api-key",
-              "body": "{\"events\":[{\"eventType\":\"upliftConfigFetch\",\"eventId\":\"<event-5>\",\"appId\":\"testApp\",\"eventTime\":1792144800000,\"userId\":\"user-0\",\"platform\":\"android\",\"appVersion\":\"1.0.36\",\"customPayload\":{\"rc_received\":false,\"fetch_status\":\"invalid\",\"fetch_latency_ms\":0,\"session_id\":\"<session-3>\",\"activity_date_utc\":\"2026-10-16\",\"error\":\"bucketing_experiment_id is invalid: experiment_id datestamp \\\"20260230\\\" is not a real calendar date\",\"consent_status\":\"unknown\"}}]}"
+              "body": "{\"events\":[{\"eventType\":\"upliftConfigFetch\",\"eventId\":\"<event-5>\",\"appId\":\"testApp\",\"eventTime\":1792144800000,\"userId\":\"user-0\",\"platform\":\"android\",\"appVersion\":\"1.0.36\",\"customPayload\":{\"rc_received\":false,\"fetch_status\":\"invalid\",\"fetch_latency_ms\":0,\"session_id\":\"<session-3>\",\"activity_date_utc\":\"2026-10-16\",\"error\":\"bucketing_experiment_id datestamp \\\"20260230\\\" is not a real calendar date\",\"consent_status\":\"unknown\"}}]}"
             }
           ],
           "logs": [
             {
               "level": "warning",
-              "text": "[ABAssignment] Remote config value is invalid and was ignored: bucketing_experiment_id is invalid: experiment_id datestamp \"20260230\" is not a real calendar date",
+              "text": "[ABAssignment] Remote config value is invalid and was ignored: bucketing_experiment_id datestamp \"20260230\" is not a real calendar date",
               "exception": null
             }
           ]
@@ -16465,6 +16465,327 @@
         "metica_assignment_queue_v1": "[]",
         "metica_assignment_user_id_v1": "user-0",
         "metica_assignment_v1": "[[\"studio_mygame-20261016-50\",\"2026-10-16T10:00:00Z\"]]"
+      }
+    },
+    {
+      "name": "cached_value_with_invalid_bucketing_id_is_ignored",
+      "description": "A cached ramp value whose bucketing_experiment_id is not a valid id (an older build accepted and cached it) is ignored with a warning, so the session is unassigned_waiting; a valid ramp value reported after the group was needed is cached and decides the next session from the cache, with user-22 keeping bucket 4187.",
+      "requires_debug_build": false,
+      "platform": "android",
+      "app_version": "1.0.36",
+      "start_utc": "2026-10-16T10:00:00Z",
+      "initial_store": {
+        "metica_assignment_user_id_v1": "user-22",
+        "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261020-90\\\",\\\"metica_percentage\\\":90,\\\"enabled\\\":true,\\\"bucketing_experiment_id\\\":\\\"studio_mygame-20261016\\\"}\",\"received_at_utc\":\"2026-10-15T00:00:00Z\"}"
+      },
+      "initial_fail_key": null,
+      "auto_respond": 202,
+      "steps": [
+        {
+          "step": {
+            "op": "initialize",
+            "app_id": "testApp",
+            "api_key": "test-api-key"
+          },
+          "result": {
+            "threw": null
+          },
+          "events": [],
+          "requests": [],
+          "logs": []
+        },
+        {
+          "step": {
+            "op": "current"
+          },
+          "result": {
+            "group": "unassigned",
+            "label": "unassigned",
+            "run_metica": false,
+            "enabled": false,
+            "experiment_id": "",
+            "metica_percentage_basis_points": 0,
+            "bucket": -1,
+            "user_id": "user-22",
+            "session_id": "<session-1>",
+            "config_source": "unassigned_waiting",
+            "is_new_assignment": false
+          },
+          "events": [
+            {
+              "name": "upliftAssignment",
+              "payload": {
+                "experiment_id": {
+                  "type": "string",
+                  "value": ""
+                },
+                "group": {
+                  "type": "string",
+                  "value": "unassigned"
+                },
+                "metica_route": {
+                  "type": "bool",
+                  "value": false
+                },
+                "config_source": {
+                  "type": "string",
+                  "value": "unassigned_waiting"
+                },
+                "session_id": {
+                  "type": "string",
+                  "value": "<session-1>"
+                },
+                "activity_date_utc": {
+                  "type": "string",
+                  "value": "2026-10-16"
+                },
+                "error": {
+                  "type": "string",
+                  "value": "no Firebase config received before the group was needed"
+                },
+                "consent_status": {
+                  "type": "string",
+                  "value": "unknown"
+                }
+              },
+              "extra_listeners": []
+            }
+          ],
+          "requests": [
+            {
+              "url": "https://api-global-gateway.prod-eu.metica.com/ingest/v1/events?appId=testApp&userId=user-22&platform=android",
+              "api_key": "test-api-key",
+              "body": "{\"events\":[{\"eventType\":\"upliftAssignment\",\"eventId\":\"<event-1>\",\"appId\":\"testApp\",\"eventTime\":1792144800000,\"userId\":\"user-22\",\"platform\":\"android\",\"appVersion\":\"1.0.36\",\"customPayload\":{\"experiment_id\":\"\",\"group\":\"unassigned\",\"metica_route\":false,\"config_source\":\"unassigned_waiting\",\"session_id\":\"<session-1>\",\"activity_date_utc\":\"2026-10-16\",\"error\":\"no Firebase config received before the group was needed\",\"consent_status\":\"unknown\"}}]}"
+            }
+          ],
+          "logs": [
+            {
+              "level": "warning",
+              "text": "[ABAssignment] Cached remote config is invalid (bucketing_experiment_id \"studio_mygame-20261016\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>) and was ignored.",
+              "exception": null
+            }
+          ]
+        },
+        {
+          "step": {
+            "op": "report_remote_config",
+            "status": "success",
+            "value": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20261016-50\"}",
+            "error": null
+          },
+          "result": null,
+          "events": [
+            {
+              "name": "upliftConfigFetch",
+              "payload": {
+                "rc_received": {
+                  "type": "bool",
+                  "value": true
+                },
+                "fetch_status": {
+                  "type": "string",
+                  "value": "success"
+                },
+                "fetch_latency_ms": {
+                  "type": "long",
+                  "value": 0
+                },
+                "session_id": {
+                  "type": "string",
+                  "value": "<session-1>"
+                },
+                "activity_date_utc": {
+                  "type": "string",
+                  "value": "2026-10-16"
+                },
+                "consent_status": {
+                  "type": "string",
+                  "value": "unknown"
+                }
+              },
+              "extra_listeners": []
+            }
+          ],
+          "requests": [
+            {
+              "url": "https://api-global-gateway.prod-eu.metica.com/ingest/v1/events?appId=testApp&userId=user-22&platform=android",
+              "api_key": "test-api-key",
+              "body": "{\"events\":[{\"eventType\":\"upliftConfigFetch\",\"eventId\":\"<event-2>\",\"appId\":\"testApp\",\"eventTime\":1792144800000,\"userId\":\"user-22\",\"platform\":\"android\",\"appVersion\":\"1.0.36\",\"customPayload\":{\"rc_received\":true,\"fetch_status\":\"success\",\"fetch_latency_ms\":0,\"session_id\":\"<session-1>\",\"activity_date_utc\":\"2026-10-16\",\"consent_status\":\"unknown\"}}]}"
+            }
+          ],
+          "logs": []
+        },
+        {
+          "step": {
+            "op": "relaunch"
+          },
+          "result": null,
+          "events": [],
+          "requests": [],
+          "logs": []
+        },
+        {
+          "step": {
+            "op": "initialize",
+            "app_id": "testApp",
+            "api_key": "test-api-key"
+          },
+          "result": {
+            "threw": null
+          },
+          "events": [],
+          "requests": [],
+          "logs": []
+        },
+        {
+          "step": {
+            "op": "report_remote_config",
+            "status": "fetch_failed",
+            "value": null,
+            "error": "offline"
+          },
+          "result": null,
+          "events": [
+            {
+              "name": "upliftConfigFetch",
+              "payload": {
+                "rc_received": {
+                  "type": "bool",
+                  "value": false
+                },
+                "fetch_status": {
+                  "type": "string",
+                  "value": "fetch_failed"
+                },
+                "fetch_latency_ms": {
+                  "type": "long",
+                  "value": 0
+                },
+                "session_id": {
+                  "type": "string",
+                  "value": "<session-2>"
+                },
+                "activity_date_utc": {
+                  "type": "string",
+                  "value": "2026-10-16"
+                },
+                "error": {
+                  "type": "string",
+                  "value": "offline"
+                },
+                "consent_status": {
+                  "type": "string",
+                  "value": "unknown"
+                }
+              },
+              "extra_listeners": []
+            }
+          ],
+          "requests": [
+            {
+              "url": "https://api-global-gateway.prod-eu.metica.com/ingest/v1/events?appId=testApp&userId=user-22&platform=android",
+              "api_key": "test-api-key",
+              "body": "{\"events\":[{\"eventType\":\"upliftConfigFetch\",\"eventId\":\"<event-3>\",\"appId\":\"testApp\",\"eventTime\":1792144800000,\"userId\":\"user-22\",\"platform\":\"android\",\"appVersion\":\"1.0.36\",\"customPayload\":{\"rc_received\":false,\"fetch_status\":\"fetch_failed\",\"fetch_latency_ms\":0,\"session_id\":\"<session-2>\",\"activity_date_utc\":\"2026-10-16\",\"error\":\"offline\",\"consent_status\":\"unknown\"}}]}"
+            }
+          ],
+          "logs": []
+        },
+        {
+          "step": {
+            "op": "current"
+          },
+          "result": {
+            "group": "metica",
+            "label": "metica",
+            "run_metica": true,
+            "enabled": true,
+            "experiment_id": "studio_mygame-20261020-90",
+            "metica_percentage_basis_points": 9000,
+            "bucket": 4187,
+            "user_id": "user-22",
+            "session_id": "<session-2>",
+            "config_source": "cached_remote",
+            "is_new_assignment": true
+          },
+          "events": [
+            {
+              "name": "upliftAssignment",
+              "payload": {
+                "experiment_id": {
+                  "type": "string",
+                  "value": "studio_mygame-20261020-90"
+                },
+                "group": {
+                  "type": "string",
+                  "value": "metica"
+                },
+                "metica_route": {
+                  "type": "bool",
+                  "value": true
+                },
+                "metica_percentage": {
+                  "type": "double",
+                  "value": 90.0
+                },
+                "bucketing_experiment_id": {
+                  "type": "string",
+                  "value": "studio_mygame-20261016-50"
+                },
+                "bucket": {
+                  "type": "long",
+                  "value": 4187
+                },
+                "config_source": {
+                  "type": "string",
+                  "value": "cached_remote"
+                },
+                "session_id": {
+                  "type": "string",
+                  "value": "<session-2>"
+                },
+                "activity_date_utc": {
+                  "type": "string",
+                  "value": "2026-10-16"
+                },
+                "consent_status": {
+                  "type": "string",
+                  "value": "unknown"
+                }
+              },
+              "extra_listeners": []
+            }
+          ],
+          "requests": [
+            {
+              "url": "https://api-global-gateway.prod-eu.metica.com/ingest/v1/events?appId=testApp&userId=user-22&platform=android",
+              "api_key": "test-api-key",
+              "body": "{\"events\":[{\"eventType\":\"upliftAssignment\",\"eventId\":\"<event-4>\",\"appId\":\"testApp\",\"eventTime\":1792144800000,\"userId\":\"user-22\",\"platform\":\"android\",\"appVersion\":\"1.0.36\",\"customPayload\":{\"experiment_id\":\"studio_mygame-20261020-90\",\"group\":\"metica\",\"metica_route\":true,\"metica_percentage\":90.0,\"bucketing_experiment_id\":\"studio_mygame-20261016-50\",\"bucket\":4187,\"config_source\":\"cached_remote\",\"session_id\":\"<session-2>\",\"activity_date_utc\":\"2026-10-16\",\"consent_status\":\"unknown\"}}]}"
+            }
+          ],
+          "logs": []
+        },
+        {
+          "step": {
+            "op": "snapshot_store"
+          },
+          "result": {
+            "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261020-90\\\",\\\"metica_percentage\\\":90,\\\"enabled\\\":true,\\\"bucketing_experiment_id\\\":\\\"studio_mygame-20261016-50\\\"}\",\"received_at_utc\":\"2026-10-16T10:00:00Z\"}",
+            "metica_assignment_daily_v1": "studio_mygame-20261020-90|2026-10-16",
+            "metica_assignment_queue_v1": "[]",
+            "metica_assignment_user_id_v1": "user-22",
+            "metica_assignment_v1": "[[\"studio_mygame-20261020-90\",\"2026-10-16T10:00:00Z\"]]"
+          },
+          "events": [],
+          "requests": [],
+          "logs": []
+        }
+      ],
+      "final_store": {
+        "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261020-90\\\",\\\"metica_percentage\\\":90,\\\"enabled\\\":true,\\\"bucketing_experiment_id\\\":\\\"studio_mygame-20261016-50\\\"}\",\"received_at_utc\":\"2026-10-16T10:00:00Z\"}",
+        "metica_assignment_daily_v1": "studio_mygame-20261020-90|2026-10-16",
+        "metica_assignment_queue_v1": "[]",
+        "metica_assignment_user_id_v1": "user-22",
+        "metica_assignment_v1": "[[\"studio_mygame-20261020-90\",\"2026-10-16T10:00:00Z\"]]"
       }
     },
     {

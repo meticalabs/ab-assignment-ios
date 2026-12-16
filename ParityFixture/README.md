@@ -213,7 +213,7 @@ These are results that surprised a reader of the C# code; a port must reproduce 
 
 - `metica_percentage` goes through .NET `decimal`, which keeps at most 28 to 29 significant digits: `1e-29`, `1e-400` and `50.00000000000000000000000000001` are accepted (rounded to 0 and 50), while `1e-28` and `50.0000000000000000000000001` have more than two decimals; `1E28` is "not between 0 and 100" but `1E29` is "out of range".
 - The checks run in a fixed order: types and the percentage first, then `enabled`, then the experiment id pattern, then the id against the percentage, then `bucketing_experiment_id`.
-- `bucketing_experiment_id` follows the experiment id rules except that its percentage segment is not compared with `metica_percentage`; its error wraps the experiment id error, which still names `experiment_id` (`bucketing_experiment_id is invalid: experiment_id "..." does not match ...`).
+- `bucketing_experiment_id` follows the experiment id rules except that its percentage segment is not compared with `metica_percentage`; its errors name `bucketing_experiment_id` in place of `experiment_id` (`bucketing_experiment_id "..." does not match ...`, `bucketing_experiment_id datestamp "..." is not a real calendar date`).
 - .NET whitespace (`IsNullOrWhiteSpace`, `Trim`) includes U+0085, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F and U+3000, but not U+200B, U+180E, U+2060 or U+FEFF.
 - `EncodeCustomIds` sorts sources by UTF-16 code unit, so an emoji source sorts before U+E000 and U+FFFF; Unicode scalar order would differ.
 - `Uri.EscapeDataString` (custom ids) leaves `~` alone and escapes `*`, `!`, `'`, `(` and `)`; the query `Encode` escapes `~` and leaves `*`.

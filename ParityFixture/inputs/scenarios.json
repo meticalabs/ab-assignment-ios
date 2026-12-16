@@ -197,6 +197,21 @@
       ]
     },
     {
+      "name": "cached_value_with_invalid_bucketing_id_is_ignored",
+      "description": "A cached ramp value whose bucketing_experiment_id is not a valid id (an older build accepted and cached it) is ignored with a warning, so the session is unassigned_waiting; a valid ramp value reported after the group was needed is cached and decides the next session from the cache, with user-22 keeping bucket 4187.",
+      "initial_store": {"metica_assignment_user_id_v1": "user-22", "metica_assignment_config_v1": "{\"value\":\"{\\\"experiment_id\\\":\\\"studio_mygame-20261020-90\\\",\\\"metica_percentage\\\":90,\\\"enabled\\\":true,\\\"bucketing_experiment_id\\\":\\\"studio_mygame-20261016\\\"}\",\"received_at_utc\":\"2026-10-15T00:00:00Z\"}"},
+      "steps": [
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "current"},
+        {"op": "report_remote_config", "status": "success", "value": "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20261016-50\"}", "error": null},
+        {"op": "relaunch"},
+        {"op": "initialize", "app_id": "testApp", "api_key": "test-api-key"},
+        {"op": "report_remote_config", "status": "fetch_failed", "value": null, "error": "offline"},
+        {"op": "current"},
+        {"op": "snapshot_store"}
+      ]
+    },
+    {
       "name": "tag_placement_decides_the_group",
       "description": "TagPlacement is a first need: it decides the group and sends upliftAssignment.",
       "initial_store": {"metica_assignment_user_id_v1": "user-0"},

@@ -79,7 +79,7 @@ extension SharedEngineSuite {
                 "Scenario replay: \(passed)/\(replayed) scenarios passed, \(stepsCompared) steps compared, "
                     + "\(excludedByOp.values.reduce(0, +)) off_main_thread steps excluded (\(excluded.joined(separator: ", ")))"
             )
-            #expect(replayed == 103)
+            #expect(replayed == 104)
         }
 
         @Test func exclusionTableNamesOnlyOffMainThreadOpsOfTheFixture() throws {

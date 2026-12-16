@@ -47,7 +47,7 @@ struct AssignmentConfig: Equatable {
             throw ABAssignment.ConfigError(enabledField + " is not a bool")
         }
 
-        let idPercentageBasisPoints = try experimentIdBasisPoints(experimentId)
+        let idPercentageBasisPoints = try experimentIdBasisPoints(experimentId, field: experimentIdField)
         if idPercentageBasisPoints != percentageBasisPoints {
             throw ABAssignment.ConfigError(
                 "the percentage segment of " + experimentIdField + " \"" + experimentId + "\" does not equal "
@@ -59,11 +59,7 @@ struct AssignmentConfig: Equatable {
             guard case .string(let bucketingId) = bucketingValue else {
                 throw ABAssignment.ConfigError(bucketingExperimentIdField + " is not a string")
             }
-            do throws(ABAssignment.ConfigError) {
-                _ = try experimentIdBasisPoints(bucketingId)
-            } catch {
-                throw ABAssignment.ConfigError(bucketingExperimentIdField + " is invalid: " + error.description)
-            }
+            _ = try experimentIdBasisPoints(bucketingId, field: bucketingExperimentIdField)
             bucketingExperimentId = bucketingId
         }
 
@@ -72,15 +68,17 @@ struct AssignmentConfig: Equatable {
             meticaPercentageBasisPoints: percentageBasisPoints, enabled: enabled)
     }
 
-    static func experimentIdBasisPoints(_ experimentId: String) throws(ABAssignment.ConfigError) -> Int {
+    /// Checks the experiment id rules and returns the percentage segment in basis points. `field` is the config field
+    /// that holds the id; the error text names it.
+    static func experimentIdBasisPoints(_ experimentId: String, field: String) throws(ABAssignment.ConfigError) -> Int {
         guard let match = ExperimentIdPattern.match(experimentId) else {
             throw ABAssignment.ConfigError(
-                experimentIdField + " \"" + experimentId
+                field + " \"" + experimentId
                     + "\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>")
         }
         guard isCalendarDate(match.datestamp) else {
             throw ABAssignment.ConfigError(
-                experimentIdField + " datestamp \"" + match.datestamp + "\" is not a real calendar date")
+                field + " datestamp \"" + match.datestamp + "\" is not a real calendar date")
         }
         return match.percentageBasisPoints
     }
