@@ -14,8 +14,8 @@ product `ABAssignmentKit`. Requires iOS 15.0 or later.
   Unity 2.3.0.
 - `PrivacyInfo.xcprivacy` declares the collected user id: linked to the user, not used for tracking, purpose Analytics.
 
-Fixes ported from [ab-assignment-unity PR #9](https://github.com/meticalabs/ab-assignment-unity/pull/9) (not released
-in Unity yet), with the same log texts:
+Fixes ported from [ab-assignment-unity PR #9](https://github.com/meticalabs/ab-assignment-unity/pull/9) (merged; part
+of Unity 2.4.0, not released yet), with the same log texts:
 
 - The library's log lines do not contain the generated user id, the provider user id or ids the game passes, in any
   build. `DEBUG` builds log each request with its host, the number of events and their names.

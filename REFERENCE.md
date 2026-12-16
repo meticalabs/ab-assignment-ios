@@ -64,7 +64,7 @@ Firebase Remote Config mapping (the game owns this; the library has no Firebase 
 - `ABAssignment.Group`: `.metica`, `.baseline` or `.unassigned`.
   `label` is `metica`, `baseline` or `unassigned`.
 - `bucket = uint64_be(SHA256(UTF8(bucketing_experiment_id + ":" + user_id))[0..8]) % 10000`; `group = bucket < metica_percentage × 100 ? .metica : .baseline`.
-  The salt is `bucketing_experiment_id`, which is the full `experiment_id` unless the value sets another one, so the group is a pure function of `(user_id, bucketing_experiment_id, metica_percentage)`, and the same inputs give the same group in the Unity and iOS libraries.
+  The salt is `bucketing_experiment_id`, which is the full `experiment_id` unless the value sets another one, so the group is a pure function of `(user_id, bucketing_experiment_id, metica_percentage)`, and the same inputs give the same group in the Unity, Android and iOS libraries.
 - **Percentage change that keeps the buckets (ramp):** a new `experiment_id` whose `bucketing_experiment_id` is the published value's `bucketing_experiment_id`, or the published `experiment_id` on the first ramp, gives every device the bucket it already has.
   A higher percentage then moves only Baseline devices with a bucket between the old and the new share to Metica; no Metica device moves to Baseline.
   A lower percentage moves only Metica devices between the two shares to Baseline.
