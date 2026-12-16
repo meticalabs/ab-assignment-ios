@@ -84,6 +84,7 @@ Create one Remote Config parameter called `metica_assignment` with a JSON value 
 | `experiment_id` | `<studio>_<game>-<YYYYMMDD>-<percentage>`. Lower case `a-z`, `0-9`, `_` and `.` only, no `-` inside the names. The date is the day you publish; it is only a label. |
 | `metica_percentage` | Share of players in the Metica group, 0 to 100, at most two decimals. It must equal the last part of `experiment_id` (`...-50` goes with `50`). |
 | `enabled` | `true`. Set it to `false` to stop Metica ads (see [kill switch](#5-kill-switch-and-later-changes)). |
+| `bucketing_experiment_id` | Optional; leave it out for a new test. Only for a percentage change that keeps players in their group (see [later changes](#5-kill-switch-and-later-changes)): the id of the earlier experiment whose buckets this one keeps. Same format as `experiment_id`; its last part is not compared with `metica_percentage`. |
 
 A value that breaks a rule is ignored by the device, which keeps its last valid value.
 One exception: a malformed `bucketing_experiment_id` is rejected only by builds that read the field (this library from 0.1.0, Unity 2.4.0 or later); Unity 2.3.0 and earlier ignore the field and accept the value.
