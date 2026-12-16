@@ -2,7 +2,8 @@
 
 [`parity-fixture.json`](../Tests/ABAssignmentKitTests/Fixtures/parity-fixture.json) is the behaviour of the Unity package `com.abassignment.unity`, recorded by real Unity, for the iOS port to replay in its tests.
 The Unity C# package is the source of truth: a player must get the same group and send the same events on every platform.
-The iOS port loads this file as a test resource. The Android port does not: it has its own golden vectors (ab-assignment-android `spec/`), generated from the same Unity code on .NET 8 rather than in the Unity editor.
+The iOS port loads this file as a test resource. The Android port replays a byte copy of it (ab-assignment-android `spec/ios-parity-fixture.json`) and also has its own golden vectors (`spec/golden-vectors`), generated from the same Unity code on the Unity editor's Mono.
+The fixture and the Android vectors both come from Unity commit 816b846, the head of ab-assignment-unity PR #10. That commit stays on Unity's `main` because #10 is merged with a merge commit.
 Nothing in it is written by hand: every output value comes from the package code running in Unity.
 
 ## Files
