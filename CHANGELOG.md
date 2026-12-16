@@ -28,7 +28,9 @@ Differences that come from the platform (details in the README, [Unity API mappi
 
 - The session starts at the first call to the library (Unity: before the first scene loads).
 - A main-queue timer every 250 ms, running only while the app is active, replaces Unity's per-frame `Update`. A session
-  can start in a background launch; its timer waits until the app is active.
+  can start in a background launch; its timer and the 10 s fetch window wait until the app is active, so opening the
+  app later does not send an immediate fetch timeout. A Unity player starts only in the foreground, and the Android
+  library also starts the window at the first foreground.
 - The debug override and the per-request log line work in `DEBUG` builds (Unity: the Editor and development builds).
 - Main-thread APIs are `@MainActor`, so a call from another thread does not compile (Unity checks at runtime).
 - The obsolete `SetEventSink` / `IAssignmentEventSink` API is not ported.

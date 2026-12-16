@@ -31,6 +31,11 @@ final class AssignmentDriver: NSObject {
         notificationCenter.addObserver(
             self, selector: #selector(applicationDidBecomeActive), name: UIApplication.didBecomeActiveNotification,
             object: nil)
+        // Created while the app is already in the foreground: no didBecomeActive follows, so report the foreground now
+        // (Android's process lifecycle does the same for a late observer).
+        if isActive {
+            onResumed()
+        }
     }
 
     static func driving(_ engine: AssignmentEngine) -> AssignmentDriver {

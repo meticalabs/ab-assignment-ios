@@ -40,15 +40,14 @@ This is automatic mode.
 In [client-managed mode](#client-managed-mode) the game calls `setAssignmentMode` and `reportClientAssignment` instead of `reportRemoteConfig`.
 
 `initialize` is the only setup call, and the app ships no config file.
-Swift has no load-time hook, so the session (user id, event queue, fetch timer) starts at the first call to `initialize`, `userId`, `current`, `tagPlacement` on the main thread, `reportRemoteConfig`, `reportAdsInit`, `setConsentStatus`, `addCustomUserId`, `reportCustomId` or `reportClientAssignment`.
+Swift has no load-time hook, so the session (user id, event queue) starts at the first call to `initialize`, `userId`, `current`, `tagPlacement` on the main thread, `reportRemoteConfig`, `reportAdsInit`, `setConsentStatus`, `addCustomUserId`, `reportCustomId` or `reportClientAssignment`.
 `setAssignmentMode`, `setDebugOverride`, `addEventListener`, `removeEventListener`, `currentIfDecided`, `validateConfig`, `tagPlacement` off the main thread, and an `initialize` or `addCustomUserId` call ignored for a blank or empty value do not start it.
 Call `initialize` first thing at launch.
-`fetch_latency_ms` and the 10 s fetch timeout count from the start of the session.
+`fetch_latency_ms` and the 10 s fetch timeout count from the first time the app is active in the process (the start of the session if it is active then); a later resume does not restart them. A fetch result reported before that is measured from the start of the session.
 The group is decided the first time the game needs it (reading `current`, `tagPlacement` or `reportAdsInit`).
 A repeating main-queue timer then checks the deadlines and the UTC day every 250 ms while the app is active, and sends queued events to Metica.
 The day check and a send also run when the app becomes active.
-A session that starts in a background launch (a silent push, a background refresh) does not tick until the app is active, so it sends no fetch timeout from the background.
-If the app becomes active later in the same process, the deadlines still count from the start of the session.
+A session that starts in a background launch (a silent push, a background refresh) does not tick until the app is active, so it sends no fetch timeout from the background, and the 10 s fetch window starts when the app becomes active.
 Events the game's own code causes in the background are queued and sent as in any session.
 
 Firebase Remote Config mapping (the game owns this; the library has no Firebase dependency):

@@ -54,7 +54,9 @@ final class AssignmentEngine {
     private var sessionError: String?
     // Read once at session start; nil when unknown.
     private var appVersion: String?
+    // Start of the 10 s fetch window: session start, then again at the first foreground.
     private var initMs: Int64 = 0
+    private var foregroundSeen = false
 
     private var remoteThisSession: AssignmentConfig?
     private var mode = ABAssignment.Mode.automatic
@@ -474,6 +476,12 @@ final class AssignmentEngine {
     func onApplicationResumed() {
         if !sessionStarted {
             return
+        }
+        if !foregroundSeen {
+            foregroundSeen = true
+            // A process launched in the background (a push, a background fetch) starts the session but not the fetch
+            // window, so the game gets the full 10 s once it is opened. A Unity player starts only in the foreground.
+            initMs = clock.elapsedMilliseconds
         }
         reportingStorageFailure("OnApplicationResumed") {
             if current != nil {

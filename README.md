@@ -156,12 +156,13 @@ In the snippets, `meticaAppId`, `meticaApiKey`, `maxSdkKey` and the ad unit ids 
 
 ### 3.1 App start
 
-The library's session (user id, event queue, fetch timer) starts at the first call to `initialize`, `userId`, `current`, `tagPlacement` (on the main thread), `reportRemoteConfig`, `reportAdsInit`, `setConsentStatus`, `addCustomUserId`, `reportCustomId` or `reportClientAssignment`.
-The 10-second timeout for the Firebase fetch counts from then.
+The library's session (user id, event queue) starts at the first call to `initialize`, `userId`, `current`, `tagPlacement` (on the main thread), `reportRemoteConfig`, `reportAdsInit`, `setConsentStatus`, `addCustomUserId`, `reportCustomId` or `reportClientAssignment`.
+The 10-second timeout for the Firebase fetch counts from the first time the app is active in that process: from the start of the session if the app is already active then, otherwise from when it becomes active.
+A later trip to the background does not restart it.
 The library's timer runs only while the app is active.
 iOS can also launch your app in the background (a silent push, a background refresh).
-Your launch code runs then too, so a session starts, but the library sends no fetch timeout while the app stays in the background.
-If the player opens the app later in the same process, the 10 seconds still count from the start of the session.
+Your launch code runs then too, so a session starts, but the fetch timeout does not start until the player opens the app.
+A fetch result your code reports while the app is still in the background is measured from the start of the session.
 Events your own code causes in the background (`reportRemoteConfig`, `reportAdsInit`, reading `current`) are sent as in any session.
 Make `initialize` the first thing your app does at launch:
 
@@ -670,7 +671,7 @@ Other deliberate differences:
 - **Timer.**
   Unity checks deadlines and the UTC day every frame.
   Swift uses a main-queue timer every 250 ms while the app is active, plus the `UIApplication` notifications when the app resigns or becomes active.
-  A Unity player does not run in a background launch; a Swift session can start there, but the timer waits until the app is active.
+  A Unity player does not run in a background launch; a Swift session can start there, but the timer and the 10 s fetch window wait until the app is active.
 - **Debug builds.**
   Swift's debug-only behaviour (`setDebugOverride`, a log line per request with the host and event names) is active in `DEBUG` builds; Unity's in the Editor and development builds.
 - **Platform.**

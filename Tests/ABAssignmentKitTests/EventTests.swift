@@ -336,6 +336,46 @@ extension SharedEngineSuite {
             #expect(h.startSession().experimentId == H.experimentB, "a late valid value is still cached")
         }
 
+        // A process launched in the background starts the session at the first library call, but the 10 s fetch window
+        // starts when the app first comes to the foreground, as a Unity player starts in the foreground. Android: same
+        // rule and test.
+        @Test func fetchWindowStartsAtTheFirstForeground() {
+            let h = Harness()
+            h.newProcess()
+            _ = ABAssignment.userId
+            h.clock.advance(milliseconds: 60_000)
+            h.resume()
+            h.tick()
+            #expect(h.configFetches().isEmpty, "no timeout when the app is opened")
+            h.clock.advance(milliseconds: 1_000)
+            ABAssignment.reportRemoteConfig(.success, value: H.configA(), error: nil)
+            #expect(h.configFetches().count == 1)
+            #expect(h.configFetches()[0].payload["fetch_status"] == .string("success"))
+            #expect(h.configFetches()[0].payload["fetch_latency_ms"] == .integer(1_000), "latency from the first foreground")
+            #expect(ABAssignment.current.configSource == .remoteThisSession)
+        }
+
+        // The timeout counts from the first foreground; a later pause and resume does not start it again. Unity and
+        // Android: same rule and test.
+        @Test func timeoutCountsFromTheFirstForeground() {
+            let h = Harness()
+            h.newProcess()
+            _ = ABAssignment.userId
+            h.clock.advance(milliseconds: 60_000)
+            h.resume()
+            h.clock.advance(milliseconds: 5_000)
+            h.pause()
+            h.resume()
+            h.clock.advance(milliseconds: 4_999)
+            h.tick()
+            #expect(h.configFetches().isEmpty)
+            h.clock.advance(milliseconds: 1)
+            h.tick()
+            #expect(h.configFetches().count == 1)
+            #expect(h.configFetches()[0].payload["fetch_status"] == .string("timeout"))
+            #expect(h.configFetches()[0].payload["fetch_latency_ms"] == .integer(10_000))
+        }
+
         @Test func secondFetchResultWithoutTimeoutSendsNoSecondEvent() {
             let h = Harness()
             h.startSessionCached(H.configA())

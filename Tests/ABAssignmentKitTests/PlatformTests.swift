@@ -216,11 +216,25 @@ struct AssignmentDriverTests {
     @Test func lifecycleNotificationsCallPausedAndResumed() {
         let counts = Counts()
         let center = NotificationCenter()
-        let driver = makeDriver(counts, isActive: true, center)
-        center.post(name: UIApplication.willResignActiveNotification, object: nil)
-        #expect((counts.paused, counts.resumed) == (1, 0))
+        let driver = makeDriver(counts, isActive: false, center)
+        #expect((counts.paused, counts.resumed) == (0, 0))
         center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        #expect((counts.paused, counts.resumed) == (0, 1))
+        center.post(name: UIApplication.willResignActiveNotification, object: nil)
         #expect((counts.paused, counts.resumed) == (1, 1))
+        center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        #expect((counts.paused, counts.resumed) == (1, 2))
+        withExtendedLifetime(driver) {}
+    }
+
+    @Test func aDriverCreatedWhileActiveReportsTheForegroundAtOnce() {
+        let counts = Counts()
+        let center = NotificationCenter()
+        let driver = makeDriver(counts, isActive: true, center)
+        #expect((counts.paused, counts.resumed) == (0, 1))
+        center.post(name: UIApplication.willResignActiveNotification, object: nil)
+        center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        #expect((counts.paused, counts.resumed) == (1, 2))
         withExtendedLifetime(driver) {}
     }
 
