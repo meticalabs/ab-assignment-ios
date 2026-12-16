@@ -263,6 +263,60 @@ extension SharedEngineSuite {
                     == .integer(Int64(Bucketing.bucket(bucketingExperimentId: H.experimentA, userId: user))))
         }
 
+        @Test func rampWithTheKillSwitchKeepsTheBucketAndGroupButRoutesNoDevice() {
+            let h = Harness()
+            h.setUserId(H.findRampUserId(.baseline, .metica))
+            let a = h.startSession(H.configA())
+            #expect(a.group == .baseline)
+            ABAssignment.reportRemoteConfig(
+                .success, value: H.rampConfig(H.experimentB, "90", H.experimentA, enabled: false), error: nil)
+
+            let disabled = h.startSession()
+            #expect(disabled.group == .metica, "the ramp moved the device")
+            #expect(disabled.bucket == a.bucket)
+            #expect(!disabled.enabled)
+            #expect(!disabled.runMetica, "the kill switch routes no device to Metica")
+            let disabledEvent = h.assignments()[h.assignments().count - 1]
+            #expect(disabledEvent.payload["group"] == .string("metica"))
+            #expect(disabledEvent.payload["metica_route"] == .bool(false))
+            #expect(disabledEvent.payload["bucketing_experiment_id"] == .string(H.experimentA))
+            #expect(disabledEvent.payload["bucket"] == .integer(Int64(a.bucket)))
+            ABAssignment.reportRemoteConfig(
+                .success, value: H.rampConfig(H.experimentB, "90", H.experimentA), error: nil)
+
+            let enabled = h.startSession()
+            #expect(enabled.group == .metica)
+            #expect(enabled.bucket == a.bucket)
+            #expect(enabled.runMetica)
+        }
+
+        @Test(arguments: [
+            (ABAssignment.Group.baseline, ABAssignment.Group.metica, "metica", ABAssignment.Group.baseline, false),
+            (.baseline, .baseline, "baseline", .metica, true),
+        ])
+        func rampWithTheDebugOverrideKeepsTheRampedGroupAndChangesOnlyTheRoute(
+            before: ABAssignment.Group, after: ABAssignment.Group, label: String, forced: ABAssignment.Group,
+            runMetica: Bool
+        ) {
+            let h = Harness()
+            h.setUserId(H.findRampUserId(before, after))
+            let a = h.startSession(H.configA())
+            #expect(a.group == before)
+            ABAssignment.setDebugOverride(forced)
+            ABAssignment.reportRemoteConfig(
+                .success, value: H.rampConfig(H.experimentB, "90", H.experimentA), error: nil)
+
+            let b = h.startSession()
+            #expect(b.group == after, "the group comes from the kept bucket")
+            #expect(b.bucket == a.bucket)
+            #expect(b.runMetica == runMetica, "the override decides the route")
+            let assignment = h.assignments()[h.assignments().count - 1]
+            #expect(b.label == label)
+            #expect(assignment.payload["group"] == .string(label))
+            #expect(assignment.payload["metica_route"] == .bool(runMetica))
+            #expect(assignment.payload["bucketing_experiment_id"] == .string(H.experimentA))
+        }
+
         @Test func rampNeverMovesAMeticaDeviceToBaseline() {
             for index in 0..<10_000 {
                 let bucket = Bucketing.bucket(bucketingExperimentId: H.experimentA, userId: "user-" + String(index))

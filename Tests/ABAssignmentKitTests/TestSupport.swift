@@ -217,9 +217,15 @@ final class Harness {
             + (enabled ? "true" : "false") + "}"
     }
 
-    static func rampConfig(_ experimentId: String, _ percentage: String, _ bucketingExperimentId: String) -> String {
-        "{\"experiment_id\":\"" + experimentId + "\",\"metica_percentage\":" + percentage
-            + ",\"enabled\":true,\"bucketing_experiment_id\":\"" + bucketingExperimentId + "\"}"
+    static func rampConfig(
+        _ experimentId: String, _ percentage: String, _ bucketingExperimentId: String, enabled: Bool = true
+    ) -> String {
+        var enabledText = "false"
+        if enabled {
+            enabledText = "true"
+        }
+        return "{\"experiment_id\":\"" + experimentId + "\",\"metica_percentage\":" + percentage
+            + ",\"enabled\":" + enabledText + ",\"bucketing_experiment_id\":\"" + bucketingExperimentId + "\"}"
     }
 
     static func configA(enabled: Bool = true) -> String {
