@@ -141,9 +141,9 @@ public enum ABAssignment {
             stage, error: error, meticaInternalGroup: meticaInternalGroup, forcedHoldout: forcedHoldout)
     }
 
-    /// DEBUG builds only: forces the route (`Assignment.runMetica`, not the group or label) from the next decision
-    /// (this session if the group is not decided yet, else the next session), unless the config's kill switch is on.
-    /// Nil clears it. In other builds the call is logged as a warning and ignored.
+    /// DEBUG builds only: forces the route (`Assignment.runMetica`, not the group or label) the next time the group is
+    /// decided: from the next launch, or in this session if the group is not decided yet. The config's kill switch wins.
+    /// Nil clears it, with the same timing. In other builds the call is logged as a warning and ignored.
     @MainActor public static func setDebugOverride(_ group: Group?) {
         engine.setDebugOverride(group)
     }

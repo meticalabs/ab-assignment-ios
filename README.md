@@ -468,11 +468,11 @@ To test a fresh install, delete the app from the device or simulator (on a simul
 This also creates a new user id, so the device may land in the other group.
 
 To force a route while testing (Debug builds only), call `ABAssignment.setDebugOverride(.metica)` or `.baseline`.
-It applies the next time the group is decided: from the next launch, or in this session if nothing has read `current` yet.
+The override is saved on the device and read when the group is decided, so it applies from the next launch, or in this session if the group is not decided yet (nothing has read `current` or called `tagPlacement` or `reportAdsInit`).
 It changes the route only, not the group label.
-The kill switch wins over it: with `"enabled": false` the route stays off on that device even with the override set (a warning says the override was ignored), and the override applies again as soon as publishing is enabled.
-It has no effect while the device is unassigned (no Firebase value saved yet).
-`setDebugOverride(nil)` clears it.
+The kill switch wins over it: when the group is decided from a value with `"enabled": false`, the route stays off even with the override set (a warning says the override was ignored), and the override applies again once the group is decided from a value with `"enabled": true`.
+It has no effect while the device is unassigned (no Firebase value saved yet) or in client-managed mode.
+`setDebugOverride(nil)` clears it, with the same timing.
 
 ### Run the library tests (optional)
 

@@ -81,7 +81,7 @@ Firebase Remote Config mapping (the game owns this; the library has no Firebase 
   `addCustomUserId(source:id:)` (older, as in Unity) stores game ids and adds them to `upliftAssignment`.
   Neither changes the group or the generated id.
 - `setAssignmentMode(.clientManaged)` lets the game decide the group itself; see [Client-managed mode](#client-managed-mode).
-- `setDebugOverride(_:)` (Debug builds only) forces the route the next time the group is decided: from the next session, or in this session if the group has not been decided yet.
+- `setDebugOverride(_:)` (Debug builds only) forces the route the next time the group is decided: from the next launch, or in this session if the group is not decided yet.
   The group and the label stay as assigned.
   The kill switch wins: with `"enabled": false` the route stays off even with an override set, and a warning says the override was ignored.
   In a Release build the call only logs a warning.
