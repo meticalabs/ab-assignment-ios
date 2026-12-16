@@ -1,8 +1,9 @@
 # Parity fixture
 
-[`parity-fixture.json`](../Tests/ABAssignmentKitTests/Fixtures/parity-fixture.json) is the behaviour of the Unity package `com.abassignment.unity`, recorded by real Unity, for the native ports to replay in their own tests.
+[`parity-fixture.json`](../Tests/ABAssignmentKitTests/Fixtures/parity-fixture.json) is the behaviour of the Unity package `com.abassignment.unity`, recorded by real Unity, for the iOS port to replay in its tests.
 The Unity C# package is the source of truth: a player must get the same group and send the same events on every platform.
-The iOS port loads this file as a test resource; the Android port should load the same file.
+The iOS port loads this file as a test resource. The Android port replays a byte copy of it (ab-assignment-android `spec/ios-parity-fixture.json`) and also has its own golden vectors (`spec/golden-vectors`), generated from the same Unity code on the Unity editor's Mono.
+The fixture and the Android vectors both come from Unity commit 816b846, the head of ab-assignment-unity PR #10. That commit stays on Unity's `main` because #10 is merged with a merge commit.
 Nothing in it is written by hand: every output value comes from the package code running in Unity.
 
 ## Files
@@ -60,9 +61,9 @@ Every object carries its inputs and the Unity result.
 
 | Section | Package code | Object |
 |---|---|---|
-| `bucketing` | `Bucketing.Bucket` | `experiment_id`, `user_id`, `bucket`. The first 10 entries are the package README test vectors. |
+| `bucketing` | `Bucketing.Bucket` | `experiment_id` (the salt, which is a value's `bucketing_experiment_id` when it sets one), `user_id`, `bucket`. The first 10 entries are the package README test vectors. |
 | `group_for` | `Bucketing.GroupFor` | `bucket`, `basis_points`, `group` (`metica` or `baseline`). |
-| `config` | `AssignmentConfig.TryParse` (also `ABAssignment.IsValidConfig`) | `raw` (null allowed), `valid`, then `experiment_id`, `metica_percentage_basis_points`, `enabled` when valid, else `error` with the exact text. Absent values are null. |
+| `config` | `AssignmentConfig.TryParse` (also `ABAssignment.IsValidConfig`) | `raw` (null allowed), `valid`, then `experiment_id`, `bucketing_experiment_id` (`experiment_id` when the value has none), `metica_percentage_basis_points`, `enabled` when valid, else `error` with the exact text. Absent values are null. |
 | `tag_placement` | `ABAssignment.TagPlacement` on an engine decided to `label` | `label`, `placement` (null allowed), `result`. |
 | `custom_ids_encoding` | `AssignmentEngine.EncodeCustomIds` | `pairs` (`[source, id]` in insertion order), `encoded` (at most 200 characters of whole pairs), `omitted_sources` (sources of the pairs left out, in encoding order). |
 | `query_encoding` | `MeticaIngestEventSender.Encode` | `input` (null allowed), `encoded`. |
@@ -124,6 +125,7 @@ A process is the package's `ABAssignment.ResetForTests(store, clock, transport, 
 The generator then subscribes its own recorder to `EventLogged` (it is always the first listener).
 The session itself starts at the first call that starts it in the Unity code (for example `user_id`, `current`, `report_remote_config`, a valid `initialize`), not at process start.
 `fetch_latency_ms` and the 10 s fetch timeout count from that moment.
+The iOS and Android ports start the 10 s window again at the first `resume` (a Unity session always starts in the foreground); every scenario calls `resume` only after the fetch is reported or at the moment the session starts, so the recorded results hold for them too.
 
 ### Step record
 
@@ -212,7 +214,8 @@ A port whose API is bound to the main thread at compile time (for example Swift 
 These are results that surprised a reader of the C# code; a port must reproduce them.
 
 - `metica_percentage` goes through .NET `decimal`, which keeps at most 28 to 29 significant digits: `1e-29`, `1e-400` and `50.00000000000000000000000000001` are accepted (rounded to 0 and 50), while `1e-28` and `50.0000000000000000000000001` have more than two decimals; `1E28` is "not between 0 and 100" but `1E29` is "out of range".
-- The checks run in a fixed order: types and the percentage first, then `enabled`, then the experiment id pattern, then the id against the percentage.
+- The checks run in a fixed order: types and the percentage first, then `enabled`, then the experiment id pattern, then the id against the percentage, then `bucketing_experiment_id`.
+- `bucketing_experiment_id` follows the experiment id rules except that its percentage segment is not compared with `metica_percentage`; its errors name `bucketing_experiment_id` in place of `experiment_id` (`bucketing_experiment_id "..." does not match ...`, `bucketing_experiment_id datestamp "..." is not a real calendar date`).
 - .NET whitespace (`IsNullOrWhiteSpace`, `Trim`) includes U+0085, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F and U+3000, but not U+200B, U+180E, U+2060 or U+FEFF.
 - `EncodeCustomIds` sorts sources by UTF-16 code unit, so an emoji source sorts before U+E000 and U+FFFF; Unicode scalar order would differ.
 - `Uri.EscapeDataString` (custom ids) leaves `~` alone and escapes `*`, `!`, `'`, `(` and `)`; the query `Encode` escapes `~` and leaves `*`.
@@ -240,6 +243,6 @@ These are results that surprised a reader of the C# code; a port must reproduce 
 - Info log lines, including the debug-build request body log.
 - Release-build behaviour of `SetDebugOverride`; the fixture is generated with `UNITY_EDITOR` defined.
 - A listener that throws, `Initialize(null)`, and enum values outside the declared cases.
-- `SetEventSink`, queues stored by 0.1.0 (entries without id, time and user) and the 1.0.0 `env` field, which the ports do not have.
+- `SetEventSink`, queues stored by Unity 0.1.0 (entries without id, time and user) and the Unity 1.0.0 `env` field, which the ports do not have.
 - Concurrent calls; off-main-thread ops run one at a time and are joined.
 - The IL2CPP class library: the fixture runs the package in the editor's Mono runtime, and players built with IL2CPP are assumed to give the same results.

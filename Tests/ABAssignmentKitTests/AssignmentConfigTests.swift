@@ -66,7 +66,42 @@ struct AssignmentConfigTests {
         #expect(try AssignmentConfig.parse(json).enabled == false)
     }
 
+    @Test func bucketingExperimentIdDefaultsToTheExperimentId() throws {
+        #expect(
+            try AssignmentConfig.parse(Self.config(Self.game + "50", "50")).bucketingExperimentId == Self.game + "50")
+    }
+
+    @Test func acceptsBucketingExperimentIdOfAnEarlierExperiment() throws {
+        let json =
+            "{\"experiment_id\":\"studio_mygame-20261020-90\",\"metica_percentage\":90,\"enabled\":true,"
+            + "\"bucketing_experiment_id\":\"" + Self.game + "50\"}"
+        let parsed = try AssignmentConfig.parse(json)
+        #expect(parsed.experimentId == "studio_mygame-20261020-90")
+        #expect(parsed.bucketingExperimentId == Self.game + "50")
+        #expect(parsed.meticaPercentageBasisPoints == 9000)
+    }
+
+    @Test(
+        arguments: [
+            (
+                "studio_mygame-20261016",
+                "bucketing_experiment_id \"studio_mygame-20261016\" does not match "
+                    + "<studio>_<game>-<YYYYMMDD>-<metica_percentage>"
+            ),
+            ("studio_mygame-20261332-50", "bucketing_experiment_id datestamp \"20261332\" is not a real calendar date"),
+        ] as [(String, String)])
+    func invalidBucketingExperimentIdErrorNamesTheField(bucketingId: String, expectedError: String) {
+        let json =
+            "{\"experiment_id\":\"" + Self.game + "90\",\"metica_percentage\":90,\"enabled\":true,"
+            + "\"bucketing_experiment_id\":\"" + bucketingId + "\"}"
+        #expect(throws: ABAssignment.ConfigError(expectedError)) { try AssignmentConfig.parse(json) }
+    }
+
     @Test(arguments: [
+        "{\"experiment_id\":\"\(game)90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":50}",
+        "{\"experiment_id\":\"\(game)90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":null}",
+        "{\"experiment_id\":\"\(game)90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"\"}",
+        "{\"experiment_id\":\"\(game)90\",\"metica_percentage\":90,\"enabled\":true,\"bucketing_experiment_id\":\"studio_mygame-20261016\"}",
         "{\"metica_percentage\":50,\"enabled\":true}",
         "{\"experiment_id\":\"\(game)50\",\"enabled\":true}",
         "{\"experiment_id\":\"\(game)50\",\"metica_percentage\":50}",
@@ -101,7 +136,7 @@ struct AssignmentConfigTests {
             ("{\"experiment_id\":\"x\",\"metica_percentage\":50,\"enabled\":0}", "enabled is not a bool"),
             (
                 "{\"experiment_id\":\"x\",\"metica_percentage\":50,\"enabled\":true}",
-                "experiment_id \"x\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>"
+                "experiment_id \"x\" does not match <studio>_<game>-<YYYYMMDD>-<metica_percentage>"
             ),
             (config("g-20260230-50", "50"), "experiment_id datestamp \"20260230\" is not a real calendar date"),
             (
@@ -178,7 +213,9 @@ struct AssignmentConfigTests {
         ("g-20261000-50", false),
     ])
     func datestampMustBeARealGregorianDate(experimentId: String, isValid: Bool) {
-        #expect((try? AssignmentConfig.experimentIdBasisPoints(experimentId)) == (isValid ? 5000 : nil))
+        #expect(
+            (try? AssignmentConfig.experimentIdBasisPoints(experimentId, field: AssignmentConfig.experimentIdField))
+                == (isValid ? 5000 : nil))
     }
 
     @Test func publicValidatorMatchesInternalRules() throws {

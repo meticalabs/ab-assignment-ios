@@ -46,7 +46,7 @@ Or in your own `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/meticalabs/ab-assignment-ios", exact: "0.1.0"),
+    .package(url: "https://github.com/meticalabs/ab-assignment-ios", exact: "1.0.0"),
 ],
 targets: [
     .target(
@@ -58,7 +58,7 @@ targets: [
 ]
 ```
 
-`0.1.0` is a release tag of this repository.
+`1.0.0` is a release tag of this repository.
 `exact:` pins the version.
 To update later, change the version.
 
@@ -84,8 +84,10 @@ Create one Remote Config parameter called `metica_assignment` with a JSON value 
 | `experiment_id` | `<studio>_<game>-<YYYYMMDD>-<percentage>`. Lower case `a-z`, `0-9`, `_` and `.` only, no `-` inside the names. The date is the day you publish; it is only a label. |
 | `metica_percentage` | Share of players in the Metica group, 0 to 100, at most two decimals. It must equal the last part of `experiment_id` (`...-50` goes with `50`). |
 | `enabled` | `true`. Set it to `false` to stop Metica ads (see [kill switch](#5-kill-switch-and-later-changes)). |
+| `bucketing_experiment_id` | Optional; leave it out for a new test. Only for a percentage change that keeps players in their group (see [later changes](#5-kill-switch-and-later-changes)): the id of the earlier experiment whose buckets this one keeps. Same format as `experiment_id`; its last part is not compared with `metica_percentage`. |
 
-A value that breaks a rule is ignored by every device, which keeps its last valid value.
+A value that breaks a rule is ignored by the device, which keeps its last valid value.
+One exception: a malformed `bucketing_experiment_id` is rejected only by builds that read the field (this library from 1.0.0, Unity 2.4.0 or later); Unity 2.3.0 and earlier ignore the field and accept the value.
 The tool below checks the value before it publishes.
 
 ### Option A: command-line tool
@@ -154,12 +156,13 @@ In the snippets, `meticaAppId`, `meticaApiKey`, `maxSdkKey` and the ad unit ids 
 
 ### 3.1 App start
 
-The library's session (user id, event queue, fetch timer) starts at the first call to `initialize`, `userId`, `current`, `tagPlacement` (on the main thread), `reportRemoteConfig`, `reportAdsInit`, `setConsentStatus`, `addCustomUserId`, `reportCustomId` or `reportClientAssignment`.
-The 10-second timeout for the Firebase fetch counts from then.
+The library's session (user id, event queue) starts at the first call to `initialize`, `userId`, `current`, `tagPlacement` (on the main thread), `reportRemoteConfig`, `reportAdsInit`, `setConsentStatus`, `addCustomUserId`, `reportCustomId` or `reportClientAssignment`.
+The 10-second timeout for the Firebase fetch counts from the first time the app is active after the session starts: from the start of the session if the app is already active then, otherwise from when it next becomes active.
+A later trip to the background does not restart it.
 The library's timer runs only while the app is active.
 iOS can also launch your app in the background (a silent push, a background refresh).
-Your launch code runs then too, so a session starts, but the library sends no fetch timeout while the app stays in the background.
-If the player opens the app later in the same process, the 10 seconds still count from the start of the session.
+Your launch code runs then too, so a session starts, but the fetch timeout does not start until the player opens the app.
+A fetch result your code reports while the app is still in the background is measured from the start of the session.
 Events your own code causes in the background (`reportRemoteConfig`, `reportAdsInit`, reading `current`) are sent as in any session.
 Make `initialize` the first thing your app does at launch:
 
@@ -465,11 +468,11 @@ To test a fresh install, delete the app from the device or simulator (on a simul
 This also creates a new user id, so the device may land in the other group.
 
 To force a route while testing (Debug builds only), call `ABAssignment.setDebugOverride(.metica)` or `.baseline`.
-It applies the next time the group is decided: from the next launch, or in this session if nothing has read `current` yet.
+The override is saved on the device and read when the group is decided, so it applies from the next launch, or in this session if the group is not decided yet (nothing has read `current` or called `tagPlacement` or `reportAdsInit`).
 It changes the route only, not the group label.
-The kill switch wins over it: with `"enabled": false` the route stays off on that device even with the override set (a warning says the override was ignored), and the override applies again as soon as publishing is enabled.
-It has no effect while the device is unassigned (no Firebase value saved yet).
-`setDebugOverride(nil)` clears it.
+The kill switch wins over it: when the group is decided from a value with `"enabled": false`, the route stays off even with the override set (a warning says the override was ignored), and the override applies again once the group is decided from a value with `"enabled": true`.
+It has no effect while the device is unassigned (no Firebase value saved yet) or in client-managed mode.
+`setDebugOverride(nil)` clears it, with the same timing.
 
 ### Run the library tests (optional)
 
@@ -493,7 +496,8 @@ The platform tests use their own `UserDefaults` suite and a stubbed `URLSession`
 |---|---|
 | Stop Metica ads for everyone | Publish the same value with `"enabled": false`, or `node ab_assignment.mjs disable --project <id>` |
 | Turn Metica ads back on | Publish the same value with `"enabled": true`, or `node ab_assignment.mjs enable --project <id>` |
-| Change the percentage | Publish a new `experiment_id` with today's date and the new percentage (with the tool: `set ... --new-experiment`). All players are split again. |
+| Change the percentage and split all players again | Publish a new `experiment_id` with today's date and the new percentage (with the tool: `set ... --new-experiment`). |
+| Change the percentage and keep players in their group | Publish a new `experiment_id` with today's date and the new percentage, plus `"bucketing_experiment_id"` set to the published value's `bucketing_experiment_id`, or to the published `experiment_id` if the value has none (first change) (with the tool: `set ... --ramp`). A higher percentage only moves Baseline players to Metica. Players on a build whose library ignores the field (Unity 2.3.0 and earlier, or an Android or iOS build from before 1.0.0) are split again. |
 
 - With `enabled: false` every device runs your own ad code.
   Groups and labels stay the same, so the data stays comparable.
@@ -543,7 +547,7 @@ It never changes the group.
 If your id is stable, give it to the Metica SDK and MAX as well (see [3.1](#31-app-start)); otherwise it is a link only.
 
 **Xcode cannot resolve the package.**
-Check the URL, `https://github.com/meticalabs/ab-assignment-ios`, and that the version is a release tag of this repository (for example `0.1.0`, without a `v`).
+Check the URL, `https://github.com/meticalabs/ab-assignment-ios`, and that the version is a release tag of this repository (for example `1.0.0`, without a `v`).
 
 **Can I check a value without publishing it?**
 `node ab_assignment.mjs set ... --dry-run`, or in code `try ABAssignment.validateConfig(json)`, which throws an `ABAssignment.ConfigError` with the reason.
@@ -667,7 +671,7 @@ Other deliberate differences:
 - **Timer.**
   Unity checks deadlines and the UTC day every frame.
   Swift uses a main-queue timer every 250 ms while the app is active, plus the `UIApplication` notifications when the app resigns or becomes active.
-  A Unity player does not run in a background launch; a Swift session can start there, but the timer waits until the app is active.
+  A Unity player does not run in a background launch; a Swift session can start there, but the timer and the 10 s fetch window wait until the app is active.
 - **Debug builds.**
   Swift's debug-only behaviour (`setDebugOverride`, a log line per request with the host and event names) is active in `DEBUG` builds; Unity's in the Editor and development builds.
 - **Platform.**

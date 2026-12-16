@@ -4,8 +4,10 @@ struct AssignmentConfig: Equatable {
     static let experimentIdField = "experiment_id"
     static let meticaPercentageField = "metica_percentage"
     static let enabledField = "enabled"
+    static let bucketingExperimentIdField = "bucketing_experiment_id"
 
     let experimentId: String
+    let bucketingExperimentId: String
     let meticaPercentageBasisPoints: Int
     let enabled: Bool
 
@@ -45,25 +47,38 @@ struct AssignmentConfig: Equatable {
             throw ABAssignment.ConfigError(enabledField + " is not a bool")
         }
 
-        let idPercentageBasisPoints = try experimentIdBasisPoints(experimentId)
+        let idPercentageBasisPoints = try experimentIdBasisPoints(experimentId, field: experimentIdField)
         if idPercentageBasisPoints != percentageBasisPoints {
             throw ABAssignment.ConfigError(
                 "the percentage segment of " + experimentIdField + " \"" + experimentId + "\" does not equal "
                     + meticaPercentageField + " " + percentageNumber.raw)
         }
+
+        var bucketingExperimentId = experimentId
+        if let bucketingValue = fields[bucketingExperimentIdField] {
+            guard case .string(let bucketingId) = bucketingValue else {
+                throw ABAssignment.ConfigError(bucketingExperimentIdField + " is not a string")
+            }
+            _ = try experimentIdBasisPoints(bucketingId, field: bucketingExperimentIdField)
+            bucketingExperimentId = bucketingId
+        }
+
         return AssignmentConfig(
-            experimentId: experimentId, meticaPercentageBasisPoints: percentageBasisPoints, enabled: enabled)
+            experimentId: experimentId, bucketingExperimentId: bucketingExperimentId,
+            meticaPercentageBasisPoints: percentageBasisPoints, enabled: enabled)
     }
 
-    static func experimentIdBasisPoints(_ experimentId: String) throws(ABAssignment.ConfigError) -> Int {
+    /// Checks the experiment id rules and returns the percentage segment in basis points. `field` is the config field
+    /// that holds the id; the error text names it.
+    static func experimentIdBasisPoints(_ experimentId: String, field: String) throws(ABAssignment.ConfigError) -> Int {
         guard let match = ExperimentIdPattern.match(experimentId) else {
             throw ABAssignment.ConfigError(
-                experimentIdField + " \"" + experimentId
-                    + "\" does not match <game-applovin-id>-<YYYYMMDD>-<metica_percentage>")
+                field + " \"" + experimentId
+                    + "\" does not match <studio>_<game>-<YYYYMMDD>-<metica_percentage>")
         }
         guard isCalendarDate(match.datestamp) else {
             throw ABAssignment.ConfigError(
-                experimentIdField + " datestamp \"" + match.datestamp + "\" is not a real calendar date")
+                field + " datestamp \"" + match.datestamp + "\" is not a real calendar date")
         }
         return match.percentageBasisPoints
     }

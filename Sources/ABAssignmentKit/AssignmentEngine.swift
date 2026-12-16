@@ -54,7 +54,9 @@ final class AssignmentEngine {
     private var sessionError: String?
     // Read once at session start; nil when unknown.
     private var appVersion: String?
+    // Start of the 10 s fetch window: session start, then again at the first foreground.
     private var initMs: Int64 = 0
+    private var foregroundSeen = false
 
     private var remoteThisSession: AssignmentConfig?
     private var mode = ABAssignment.Mode.automatic
@@ -307,8 +309,8 @@ final class AssignmentEngine {
             self.providerUserId = providerUserId
             let reported = ABAssignment.Assignment(
                 group: group, runMetica: group == .metica, enabled: true, experimentId: experiment,
-                meticaPercentageBasisPoints: 0, bucket: -1, userId: sessionUserId, sessionId: sessionId,
-                configSource: .clientManaged, isNewAssignment: false, error: nil)
+                bucketingExperimentId: "", meticaPercentageBasisPoints: 0, bucket: -1, userId: sessionUserId,
+                sessionId: sessionId, configSource: .clientManaged, isNewAssignment: false, error: nil)
             current = reported
             lastSeenUtcDay = UTCTime.day(clock.utcNow)
             var message = "Client-managed group " + reported.label + ", experiment \"" + experiment + "\""
@@ -475,6 +477,12 @@ final class AssignmentEngine {
         if !sessionStarted {
             return
         }
+        if !foregroundSeen {
+            foregroundSeen = true
+            // A process launched in the background (a push, a background fetch) starts the session but not the fetch
+            // window, so the game gets the full 10 s once it is opened. A Unity player starts only in the foreground.
+            initMs = clock.elapsedMilliseconds
+        }
         reportingStorageFailure("OnApplicationResumed") {
             if current != nil {
                 try checkDayChange()
@@ -525,7 +533,7 @@ final class AssignmentEngine {
                 error: "no Firebase config received before the group was needed")
         }
 
-        let bucket = Bucketing.bucket(experimentId: config.experimentId, userId: sessionUserId)
+        let bucket = Bucketing.bucket(bucketingExperimentId: config.bucketingExperimentId, userId: sessionUserId)
         let group = Bucketing.group(bucket: bucket, meticaPercentageBasisPoints: config.meticaPercentageBasisPoints)
         let runMetica: Bool
         if config.enabled {
@@ -537,6 +545,7 @@ final class AssignmentEngine {
         let isNew = try recordEnrollment(config.experimentId)
         return ABAssignment.Assignment(
             group: group, runMetica: runMetica, enabled: config.enabled, experimentId: config.experimentId,
+            bucketingExperimentId: config.bucketingExperimentId,
             meticaPercentageBasisPoints: config.meticaPercentageBasisPoints, bucket: bucket, userId: sessionUserId,
             sessionId: sessionId, configSource: source, isNewAssignment: isNew, error: nil)
     }
@@ -696,6 +705,8 @@ final class AssignmentEngine {
         } else if result.group != .unassigned {
             // Always a double (50 is sent as 50.0), so the event field always has one type.
             payload.set(.double(Double(result.meticaPercentageBasisPoints) / 100.0), forKey: "metica_percentage")
+            payload.set(.string(result.bucketingExperimentId), forKey: "bucketing_experiment_id")
+            payload.set(.integer(Int64(result.bucket)), forKey: "bucket")
         }
         payload.set(.string(result.configSource.rawValue), forKey: "config_source")
         payload.set(.string(result.sessionId), forKey: "session_id")

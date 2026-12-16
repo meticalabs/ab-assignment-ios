@@ -97,6 +97,23 @@ struct JSONTests {
         #expect(fields["e\u{301}"] == .number(JSONNumber(raw: "2")))
     }
 
+    // Unity and Android compare keys by UTF-16 code units, so keys that differ only in lone surrogates are not duplicates.
+    @Test func keysThatDifferOnlyInLoneSurrogatesAreNotDuplicates() throws {
+        guard case .object(let fields) = try JSON.parse("{\"a\\ud800\":1,\"a\\ud801\":2}") else {
+            Issue.record("not an object")
+            return
+        }
+        #expect(fields.count == 1, "both keys become a\u{FFFD}; the first value is kept")
+        #expect(fields["a\u{FFFD}"] == .number(JSONNumber(raw: "1")))
+        #expect(throws: JSONError(message: "duplicate key \"a\u{FFFD}\" at position 24")) {
+            try JSON.parse("{\"a\\ud800\":1,\"a\\ud800\":2}")
+        }
+        let config =
+            "{\"experiment_id\":\"studio_mygame-20261016-50\",\"metica_percentage\":50,"
+            + "\"enabled\":true,\"a\\ud800\":1,\"a\\ud801\":2}"
+        #expect(try AssignmentConfig.parse(config).experimentId == "studio_mygame-20261016-50")
+    }
+
     @Test func duplicateKeyIsReportedAfterItsValue() {
         #expect(throws: JSONError(message: "duplicate key \"a\" at position 18")) {
             try JSON.parse("{\"a\":1,\"a\":[1,2,3]}")

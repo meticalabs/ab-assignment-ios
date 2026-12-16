@@ -217,6 +217,17 @@ final class Harness {
             + (enabled ? "true" : "false") + "}"
     }
 
+    static func rampConfig(
+        _ experimentId: String, _ percentage: String, _ bucketingExperimentId: String, enabled: Bool = true
+    ) -> String {
+        var enabledText = "false"
+        if enabled {
+            enabledText = "true"
+        }
+        return "{\"experiment_id\":\"" + experimentId + "\",\"metica_percentage\":" + percentage
+            + ",\"enabled\":" + enabledText + ",\"bucketing_experiment_id\":\"" + bucketingExperimentId + "\"}"
+    }
+
     static func configA(enabled: Bool = true) -> String {
         config(experimentA, "50", enabled)
     }
@@ -272,8 +283,21 @@ final class Harness {
     static func findUserId(_ experimentId: String, _ basisPoints: Int, _ wanted: ABAssignment.Group) -> String {
         for index in 0..<100_000 {
             let userId = "user-" + String(index)
-            let bucket = Bucketing.bucket(experimentId: experimentId, userId: userId)
+            let bucket = Bucketing.bucket(bucketingExperimentId: experimentId, userId: userId)
             if Bucketing.group(bucket: bucket, meticaPercentageBasisPoints: basisPoints) == wanted {
+                return userId
+            }
+        }
+        preconditionFailure("no user id found")
+    }
+
+    static func findRampUserId(_ at50: ABAssignment.Group, _ at90: ABAssignment.Group) -> String {
+        for index in 0..<100_000 {
+            let userId = "user-" + String(index)
+            let bucket = Bucketing.bucket(bucketingExperimentId: experimentA, userId: userId)
+            if Bucketing.group(bucket: bucket, meticaPercentageBasisPoints: 5000) == at50
+                && Bucketing.group(bucket: bucket, meticaPercentageBasisPoints: 9000) == at90
+            {
                 return userId
             }
         }

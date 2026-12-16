@@ -12,7 +12,8 @@ extension SharedEngineSuite {
 
         @Test func coldStartSendsOneAssignmentWithDocumentedFields() {
             let h = Harness()
-            h.setUserId(H.findUserId(H.experimentA, 5000, .metica))
+            let user = H.findUserId(H.experimentA, 5000, .metica)
+            h.setUserId(user)
             let result = h.startSessionCached(H.configA())
 
             #expect(h.sink.sent.count == 1)
@@ -28,7 +29,12 @@ extension SharedEngineSuite {
             #expect(event.payload["custom_user_ids"] == nil)
             #expect(event.payload["error"] == nil)
             #expect(event.payload["user_id"] == nil, "the envelope carries the user id")
-            #expect(event.payload["bucket"] == nil)
+            #expect(
+                event.payload["bucketing_experiment_id"] == .string(H.experimentA),
+                "experiment_id when the value has none")
+            #expect(
+                event.payload["bucket"]
+                    == .integer(Int64(Bucketing.bucket(bucketingExperimentId: H.experimentA, userId: user))))
         }
 
         @Test func theEventIsSentWhenTheGroupIsDecidedNotAtStartup() {
@@ -55,6 +61,8 @@ extension SharedEngineSuite {
             #expect(waiting.payload["config_source"] == .string("unassigned_waiting"))
             #expect(Self.isNonEmptyString(waiting.payload["error"]))
             #expect(waiting.payload["metica_percentage"] == nil)
+            #expect(waiting.payload["bucketing_experiment_id"] == nil)
+            #expect(waiting.payload["bucket"] == nil)
             h.startSession(H.configA())
             Self.expectAssigned(h.assignments()[1], from: "remote_this_session")
             h.startSession()
@@ -71,6 +79,7 @@ extension SharedEngineSuite {
             #expect(failed.payload["group"] == .string("unassigned"))
             #expect(failed.payload["config_source"] == .string("unassigned_error"))
             #expect(Self.isNonEmptyString(failed.payload["error"]))
+            #expect(failed.payload["bucket"] == nil)
         }
 
         private static func expectAssigned(_ event: LoggedEvent, from configSource: String) {
@@ -325,6 +334,48 @@ extension SharedEngineSuite {
             #expect(h.configFetches().count == 2)
             #expect(h.configFetches()[1].payload["fetch_status"] == .string("success"))
             #expect(h.startSession().experimentId == H.experimentB, "a late valid value is still cached")
+        }
+
+        // A process launched in the background starts the session at the first library call, but the 10 s fetch window
+        // starts when the app first comes to the foreground, as a Unity player starts in the foreground. Android: same
+        // rule and test.
+        @Test func fetchWindowStartsAtTheFirstForeground() {
+            let h = Harness()
+            h.newProcess()
+            _ = ABAssignment.userId
+            h.clock.advance(milliseconds: 60_000)
+            h.resume()
+            h.tick()
+            #expect(h.configFetches().isEmpty, "no timeout when the app is opened")
+            h.clock.advance(milliseconds: 1_000)
+            ABAssignment.reportRemoteConfig(.success, value: H.configA(), error: nil)
+            #expect(h.configFetches().count == 1)
+            #expect(h.configFetches()[0].payload["fetch_status"] == .string("success"))
+            #expect(
+                h.configFetches()[0].payload["fetch_latency_ms"] == .integer(1_000), "latency from the first foreground"
+            )
+            #expect(ABAssignment.current.configSource == .remoteThisSession)
+        }
+
+        // The timeout counts from the first foreground; a later pause and resume does not start it again. Unity and
+        // Android: same rule and test.
+        @Test func timeoutCountsFromTheFirstForeground() {
+            let h = Harness()
+            h.newProcess()
+            _ = ABAssignment.userId
+            h.clock.advance(milliseconds: 60_000)
+            h.resume()
+            h.clock.advance(milliseconds: 5_000)
+            h.pause()
+            h.resume()
+            h.clock.advance(milliseconds: 4_999)
+            h.tick()
+            #expect(h.configFetches().isEmpty)
+            h.clock.advance(milliseconds: 1)
+            h.tick()
+            #expect(h.configFetches().count == 1)
+            #expect(h.configFetches()[0].payload["fetch_status"] == .string("timeout"))
+            #expect(h.configFetches()[0].payload["fetch_latency_ms"] == .integer(10_000))
         }
 
         @Test func secondFetchResultWithoutTimeoutSendsNoSecondEvent() {
