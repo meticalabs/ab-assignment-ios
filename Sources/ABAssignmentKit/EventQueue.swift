@@ -67,23 +67,28 @@ final class EventQueue {
             store.delete(forKey: Self.storeKey)
             return
         }
-        var completed = false
+        var changed = false
         for item in items {
             guard case .object(let entry) = item, case .string(let name) = entry[Self.nameField],
                 case .object(let fields) = entry[Self.payloadField]
             else {
                 AssignmentLog.warning("Dropped an unreadable stored event.")
+                changed = true
                 continue
             }
-            var payload = try Self.normalizedNumbers(fields)
+            guard var payload = Self.sendablePayload(fields) else {
+                AssignmentLog.warning("Dropped a stored event that cannot be sent: " + name + ".")
+                changed = true
+                continue
+            }
             let identity: EventIdentity
-            if let stored = try Self.storedIdentity(entry) {
+            if let stored = Self.storedIdentity(entry) {
                 identity = stored
             } else {
                 identity = newIdentity()
                 // Unity 0.1.0 cut errors at 256 characters; ingestion would accept a longer string and drop it later.
                 Self.capStrings(&payload)
-                completed = true
+                changed = true
             }
             var appVersion: String?
             if case .string(let stored) = entry[Self.appVersionField] {
@@ -94,7 +99,7 @@ final class EventQueue {
                     name: name, eventId: identity.eventId, eventTimeMs: identity.eventTimeMs, userId: identity.userId,
                     appVersion: appVersion, payload: payload))
         }
-        if completed {
+        if changed {
             persist()
         }
     }
@@ -135,9 +140,10 @@ final class EventQueue {
         return stored
     }
 
-    private static func storedIdentity(_ entry: JSONObject) throws -> EventIdentity? {
+    // A time that is not a whole number in the long range (or outside the double range) counts as missing.
+    private static func storedIdentity(_ entry: JSONObject) -> EventIdentity? {
         guard case .string(let eventId) = entry[idField], case .number(let time) = entry[timeField],
-            case .integer(let eventTimeMs) = try time.toLongOrDouble(), case .string(let userId) = entry[userField]
+            case .integer(let eventTimeMs)? = try? time.toLongOrDouble(), case .string(let userId) = entry[userField]
         else {
             return nil
         }
@@ -152,16 +158,37 @@ final class EventQueue {
         }
     }
 
-    private static func normalizedNumbers(_ fields: JSONObject) throws -> JSONObject {
+    // The payload with its top-level numbers read as long or double, or nil when it cannot be sent as stored. The
+    // library stores flat payloads of numbers in the double range; a number nested in an object or array, or one
+    // outside the double range, comes from edited or damaged storage. Same rule and warning as Unity and Android.
+    private static func sendablePayload(_ fields: JSONObject) -> JSONObject? {
         var values = JSONObject()
         for (key, value) in fields.entries {
             if case .number(let number) = value {
-                values.add(JSONValue(try number.toLongOrDouble()), forKey: key)
+                guard let converted = try? number.toLongOrDouble() else {
+                    return nil
+                }
+                values.add(JSONValue(converted), forKey: key)
+            } else if containsNumber(value) {
+                return nil
             } else {
                 values.add(value, forKey: key)
             }
         }
         return values
+    }
+
+    private static func containsNumber(_ value: JSONValue) -> Bool {
+        switch value {
+        case .number:
+            return true
+        case .object(let fields):
+            return fields.entries.contains { containsNumber($0.value) }
+        case .array(let items):
+            return items.contains(where: containsNumber)
+        case .null, .bool, .string:
+            return false
+        }
     }
 
     // Each event keeps its user id and full payload, game-supplied ids included, until it leaves the queue.

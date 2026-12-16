@@ -495,6 +495,39 @@ extension SharedEngineSuite {
             #expect(h.storedQueue().isEmpty)
         }
 
+        // Same rule, warnings and test in Unity and Android.
+        @Test func storedEventsThatCannotBeSentAreDroppedAndRemovedAtOnce() throws {
+            let h = Harness()
+            h.store.values[EventQueue.storeKey] =
+                "[{\"name\":\"upliftAssignment\",\"payload\":{\"experiment_id\":\"e\",\"x\":{\"y\":1}},"
+                + "\"id\":\"00000000-0000-4000-8000-000000000001\",\"time\":1792144800000,\"user\":\"user-0\"},"
+                + "{\"name\":\"upliftConfigFetch\",\"payload\":{\"fetch_status\":\"timeout\",\"x\":[1]},"
+                + "\"id\":\"00000000-0000-4000-8000-000000000002\",\"time\":1792144800000,\"user\":\"user-0\"},"
+                + "{\"name\":\"upliftConfigFetch\",\"payload\":{\"fetch_status\":\"timeout\",\"fetch_latency_ms\":1e400},"
+                + "\"id\":\"00000000-0000-4000-8000-000000000003\",\"time\":1792144800000,\"user\":\"user-0\"},"
+                + "{\"name\":\"upliftConfigFetch\",\"payload\":{\"fetch_status\":\"timeout\",\"x\":{\"y\":\"text\"}},"
+                + "\"id\":\"00000000-0000-4000-8000-000000000004\",\"time\":1792144800000,\"user\":\"user-0\"},"
+                + "{\"name\":\"upliftConfigFetch\",\"payload\":{\"fetch_status\":\"success\"},"
+                + "\"id\":\"00000000-0000-4000-8000-000000000005\",\"time\":1e400,\"user\":\"user-0\"}]"
+            h.setUserId("user-0")
+            h.transport.autoStatus = nil
+            h.newProcess()
+            #expect(
+                h.warnings == [
+                    "[ABAssignment] Dropped a stored event that cannot be sent: upliftAssignment.",
+                    "[ABAssignment] Dropped a stored event that cannot be sent: upliftConfigFetch.",
+                    "[ABAssignment] Dropped a stored event that cannot be sent: upliftConfigFetch.",
+                ])
+            #expect(h.errors.isEmpty)
+            let stored = h.storedQueue()
+            try #require(stored.count == 2, "the dropped events are removed from storage before anything is sent")
+            #expect(stored[0]["id"]?.string == "00000000-0000-4000-8000-000000000004", "a nested object without numbers is kept")
+            #expect(
+                stored[1]["id"]?.string != "00000000-0000-4000-8000-000000000005",
+                "a time outside the long range is completed like an event from Unity 0.1.0")
+            #expect(stored[1]["user"]?.string == "user-0")
+        }
+
         @Test func queueStoredByTheOldVersionIsSent() throws {
             let h = Harness()
             h.store.values[EventQueue.storeKey] =
