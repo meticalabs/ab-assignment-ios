@@ -23,6 +23,8 @@ release_commit="$(git rev-parse HEAD)"
 if git rev-parse --verify --quiet "refs/tags/$version" >/dev/null; then
     fail "Tag $version already exists"
 fi
+podspec_version="$(sed -nE 's/^ *s\.version *= *"([^"]+)"$/\1/p' ABAssignmentKit.podspec)"
+[[ "$podspec_version" == "$version" ]] || fail "ABAssignmentKit.podspec has version '$podspec_version', not $version"
 
 scripts/lint.sh
 scripts/test.sh

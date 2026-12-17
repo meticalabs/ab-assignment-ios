@@ -38,7 +38,8 @@ Your game needs Firebase Remote Config (not with [client-managed assignment](#cl
 
 ## 1. Install
 
-The library is a Swift package (Swift Package Manager only).
+The library is a Swift package.
+Install it with Swift Package Manager, or with CocoaPods from 1.0.1.
 
 In Xcode: **File › Add Package Dependencies…**, enter `https://github.com/meticalabs/ab-assignment-ios`, choose the version and add the `ABAssignmentKit` library to your app target.
 
@@ -61,6 +62,16 @@ targets: [
 `1.0.0` is a release tag of this repository.
 `exact:` pins the version.
 To update later, change the version.
+
+**CocoaPods.**
+The pod is not on the CocoaPods trunk, so name this repository and a release tag in your `Podfile`:
+
+```ruby
+pod 'ABAssignmentKit', :git => 'https://github.com/meticalabs/ab-assignment-ios.git', :tag => '1.0.1'
+```
+
+The tag pins the version.
+The pod builds the same sources as the Swift package and ships the same privacy manifest bundle.
 
 Notes:
 
@@ -759,6 +770,7 @@ Sources/ABAssignmentKit/              library
 Tests/ABAssignmentKitTests/           tests and the parity fixture they replay (Fixtures/)
 scripts/                              lint.sh, test.sh, release.sh
 Package.swift                         Swift package manifest
+ABAssignmentKit.podspec               CocoaPods manifest
 README.md                             this guide
 REFERENCE.md                          technical reference
 CHANGELOG.md                          release notes
